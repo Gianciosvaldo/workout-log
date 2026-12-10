@@ -61,8 +61,8 @@ let tab = "today";
 let progressEx = null;
 
 function load() {
-  const def = { unit: "kg", stallN: 3, windowH: 48, secW: 0.5, sessions: [], custom: [] };
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) return Object.assign({}, def, s); } catch (e) {}
+  const def = { unit: "kg", stallN: 3, windowH: 72, secW: 0.5, sessions: [], custom: [] };
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) { const st = Object.assign({}, def, s); if (!st.migrated72) { st.windowH = 72; st.migrated72 = true; } return st; } } catch (e) {}
   return def;
 }
 function save() {
@@ -334,7 +334,7 @@ function viewBody(app) {
       h("div", { class: "dim", style: "margin-top:8px" }, `Each set adds to its muscles (secondary muscles count ${state.secW}) and fades to white over ${state.windowH} hours. White means not trained in that window, so ready again. These credits are estimates.`)),
     h("div", { class: "card" }, h("table", {}, h("tr", {}, h("th", {}, "Muscle"), h("th", {}, "Last trained"), h("th", {}, "Weighted sets in window")),
       Object.keys(MUSCLE_NAMES).map(m => { const o = load[m], hrs = o.last == null ? null : (now - o.last) / 36e5;
-        return h("tr", {}, h("td", {}, MUSCLE_NAMES[m]), h("td", {}, hrs == null ? "never" : hrs < 48 ? Math.round(hrs) + " h ago" : Math.floor(hrs / 24) + " d ago"), h("td", {}, o.sets ? o.sets.toFixed(1) : "0")); }))));
+        return h("tr", {}, h("td", {}, MUSCLE_NAMES[m]), h("td", {}, hrs == null ? "never" : hrs < state.windowH ? Math.round(hrs) + " h ago" : Math.floor(hrs / 24) + " d ago"), h("td", {}, o.sets ? o.sets.toFixed(1) : "0")); }))));
 }
 
 function viewHistory(app) {
@@ -362,7 +362,7 @@ function viewSettings(app) {
       h("h2", {}, "Stall after N sessions without a new best"),
       h("input", { type: "number", inputmode: "numeric", min: 2, max: 10, value: state.stallN, onchange: ev => { state.stallN = Math.max(2, Math.min(10, parseInt(ev.target.value) || 3)); save(); } })),
     h("div", { class: "card" }, h("h2", {}, "Body diagram: recovery window (hours)"),
-      h("input", { type: "number", inputmode: "numeric", min: 12, max: 168, value: state.windowH, onchange: ev => { state.windowH = Math.max(12, Math.min(168, parseInt(ev.target.value) || 48)); save(); } }),
+      h("input", { type: "number", inputmode: "numeric", min: 12, max: 168, value: state.windowH, onchange: ev => { state.windowH = Math.max(12, Math.min(168, parseInt(ev.target.value) || 72)); save(); } }),
       h("h2", {}, "Credit for secondary muscles (0 to 1)"),
       h("input", { type: "text", inputmode: "decimal", value: state.secW, onchange: ev => { const v = num(ev.target.value); state.secW = v == null ? 0.5 : Math.max(0, Math.min(1, v)); save(); } })),
     h("div", { class: "card" }, h("h2", {}, "Backup"),
@@ -387,7 +387,7 @@ function h2import() {
       const d = JSON.parse(await inp.files[0].text());
       if (!d || !Array.isArray(d.sessions)) throw new Error("bad");
       if (!confirm("Replace ALL current data with this backup?")) return;
-      state = { unit: d.unit || "kg", stallN: d.stallN || 3, windowH: d.windowH || 48, secW: d.secW ?? 0.5, sessions: d.sessions, custom: d.custom || [] }; save(); render();
+      state = { unit: d.unit || "kg", stallN: d.stallN || 3, windowH: d.windowH || 72, migrated72: true, secW: d.secW ?? 0.5, sessions: d.sessions, custom: d.custom || [] }; save(); render();
     } catch (e) { alert("That file is not a valid backup."); }
   });
   inp.click();
