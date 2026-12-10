@@ -114,3 +114,22 @@ new MutationObserver(muts => {
   if (typeof state === "undefined" || state.lang !== "it") return;
   muts.forEach(m => m.addedNodes.forEach(translateNode));
 }).observe(document.documentElement, { childList: true, subtree: true });
+// community (Social tab)
+Object.assign(IT, {
+  "Social": "Social", "Join the community?": "Vuoi unirti alla community?",
+  "See when others hit a PR, compare lifts and keep a logging streak. You can also join later from the Social tab.": "Vedi quando gli altri fanno un record, confronta i carichi e mantieni una serie di giorni di allenamento. Puoi unirti anche più tardi dalla scheda Social.",
+  "Your name": "Il tuo nome", "Add photo (optional)": "Aggiungi foto (facoltativa)", "Change photo": "Cambia foto", "Remove photo": "Rimuovi foto",
+  "Anyone with the app link can see your name, photo, best lifts, PRs and streak. Your full workout history stays on this phone.": "Chiunque abbia il link dell'app può vedere il tuo nome, la foto, i tuoi migliori carichi, i record e la serie di giorni. Lo storico completo degli allenamenti resta su questo telefono.",
+  "Not now": "Non ora", "Join": "Unisciti", "Save": "Salva", "Saving…": "Salvataggio…", "Loading…": "Caricamento…",
+  "Could not connect. Check your internet and try again.": "Connessione non riuscita. Controlla internet e riprova.", "Could not read that photo.": "Impossibile leggere la foto.",
+  "The community isn't set up yet.": "La community non è ancora configurata.",
+  "Join to see others' PRs, compare lifts and show your streak.": "Unisciti per vedere i record degli altri, confrontare i carichi e mostrare la tua serie di giorni.",
+  "Compare": "Confronta", "Recent PRs": "Record recenti", "Logging streak": "Serie di giorni", "days": "giorni",
+  "Log on consecutive days to start a streak": "Registra allenamenti in giorni consecutivi per iniziare una serie",
+  "No PRs yet. Finish a workout with a new best and it shows up here.": "Ancora nessun record. Termina un allenamento con un nuovo record e apparirà qui.",
+  "No lifts shared yet.": "Nessun carico condiviso.", "Ranked by estimated 1RM. Numbers are self-reported and not adjusted for bodyweight.": "Classifica per 1RM stimato. I numeri sono inseriti dagli utenti e non tengono conto del peso corporeo.",
+  "Leave community": "Lascia la community",
+  "Leave the community? Your name, photo, shared lifts and PRs are deleted from the server. Your workouts on this phone are not touched.": "Lasciare la community? Nome, foto, carichi condivisi e record vengono cancellati dal server. Gli allenamenti su questo telefono restano.",
+  "est. 1RM": "1RM stim.",
+});
+IT_RULES.push([/^(\d+) min ago$/, (m, n) => `${n} min fa`]);
