@@ -67,3 +67,38 @@ const LIBRARY = [
   ex("calf-standing", "Calves", "Standing calf raise", ["calves"]),
 ];
 const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Lats", "Upper back", "Abs", "Quads", "Hamstrings", "Glutes", "Calves"];
+
+// ---- muscle heads / regions ----
+// Older broad groups expand into their heads; then specific exercises get a more precise bias.
+// These biases are approximations from general EMG and hypertrophy research and are debated. Editable in the app (Body tab).
+const LEGACY = {
+  triceps: ["triceps-long", "triceps-lateral", "triceps-medial"], biceps: ["biceps-long", "biceps-short"],
+  quads: ["quad-rf", "quad-vl", "quad-vm", "quad-vi"], hamstrings: ["ham-sm", "ham-bflh", "ham-bfsh"],
+  glutes: ["glute-max"], calves: ["calf-gastroc", "calf-soleus"],
+};
+const BIAS = {
+  "dips": [["triceps-lateral", "triceps-medial"], ["triceps-long", "chest-sternocostal", "delt-front"]],
+  "french-press-machine": [["triceps-long", "triceps-lateral"], ["triceps-medial"]],
+  "oh-ext": [["triceps-long"], ["triceps-lateral", "triceps-medial"]],
+  "db-preacher": [["biceps-short"], ["biceps-long", "brachialis"]],
+  "machine-preacher": [["biceps-short"], ["biceps-long", "brachialis"]],
+  "cable-curl": [["biceps-long", "biceps-short"], ["brachialis"]],
+  "hammer-curl": [["brachialis", "brachioradialis"], ["biceps-long", "biceps-short"]],
+  "reverse-curl": [["brachioradialis"], ["brachialis", "forearm"]],
+  "forearm-supination": [["forearm"], ["biceps-short", "biceps-long"]],
+  "abduction": [["glute-med"], ["glute-max"]],
+  "hip-thrust-machine": [["glute-max"], ["glute-med"]],
+  "leg-press": [["quad-vl", "quad-vm", "quad-vi"], ["quad-rf", "glute-max", "adductors"]],
+  "smith-sldl": [["ham-bflh", "ham-sm", "glute-max"], ["adductors"]],
+  "ham-curl-seated": [["ham-sm", "ham-bflh"], ["ham-bfsh"]],
+  "ham-curl-standing": [["ham-bfsh"], ["ham-sm", "ham-bflh"]],
+  "calf-seated": [["calf-soleus"], ["calf-gastroc"]],
+  "calf-standing": [["calf-gastroc"], ["calf-soleus"]],
+};
+for (const e of LIBRARY) {
+  const grow = l => [...new Set(l.flatMap(m => LEGACY[m] || [m]))];
+  e.primary = grow(e.primary); e.secondary = grow(e.secondary);
+  const b = e.id.startsWith("cable-ext-") ? [["triceps-lateral", "triceps-medial"], ["triceps-long"]] : BIAS[e.id];
+  if (b) { e.primary = b[0]; e.secondary = b[1]; }
+  e.secondary = e.secondary.filter(m => !e.primary.includes(m));
+}

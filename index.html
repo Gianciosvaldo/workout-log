@@ -61,7 +61,7 @@ let tab = "today";
 let progressEx = null;
 
 function load() {
-  const def = { unit: "kg", stallN: 3, windowH: 72, secW: 0.5, sessions: [], custom: [] };
+  const def = { unit: "kg", stallN: 3, windowH: 72, secW: 0.5, sessions: [], custom: [], mOverride: {} };
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) { const st = Object.assign({}, def, s); if (!st.migrated72) { st.windowH = 72; st.migrated72 = true; } return st; } } catch (e) {}
   return def;
 }
@@ -75,7 +75,11 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 // Exercises that can't sensibly be done one side at a time.
 const NO_UNI = new Set(["bb-bench", "dips", "chinups", "pullups-frontal", "pullups-neutral", "cable-crunch", "tp-1", "tp-2", "tp-3", "french-press-machine", "smith-incline", "smith-shoulder-press", "smith-sldl", "wide-pulldown"]);
 const allEx = () => LIBRARY.concat(state.custom);
-const exById = id => allEx().find(e => e.id === id) || { id, name: id + " (removed)", group: "Other" };
+const exById = id => {
+  const e = allEx().find(x => x.id === id) || { id, name: id + " (removed)", group: "Other", primary: [], secondary: [] };
+  const o = state.mOverride && state.mOverride[id];
+  return o ? Object.assign({}, e, o) : e;
+};
 const current = () => state.sessions.find(s => !s.done);
 const pad2 = n => String(n).padStart(2, "0");
 const toInput = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
@@ -275,7 +279,12 @@ function chart(hist) {
 
 // ---- body diagram ----
 const MUSCLE_NAMES = { "chest-clavicular": "Chest, upper (clavicular)", "chest-sternocostal": "Chest, mid/lower (sternocostal)", "delt-front": "Front delts", "delt-side": "Side delts", "delt-rear": "Rear delts",
-  triceps: "Triceps", biceps: "Biceps", forearm: "Forearms", lats: "Lats", "upper-back": "Upper back", abs: "Abs", quads: "Quads", adductors: "Adductors", hamstrings: "Hamstrings", glutes: "Glutes", calves: "Calves" };
+  "triceps-long": "Triceps, long head", "triceps-lateral": "Triceps, lateral head", "triceps-medial": "Triceps, medial head",
+  "biceps-long": "Biceps, long head", "biceps-short": "Biceps, short head", brachialis: "Brachialis", brachioradialis: "Brachioradialis", forearm: "Forearms",
+  lats: "Lats", "upper-back": "Upper back", abs: "Abs",
+  "quad-rf": "Quads, rectus femoris", "quad-vl": "Quads, vastus lateralis", "quad-vm": "Quads, vastus medialis", "quad-vi": "Quads, vastus intermedius", adductors: "Adductors",
+  "ham-sm": "Hamstrings, semitendinosus/membranosus", "ham-bflh": "Hamstrings, biceps femoris long head", "ham-bfsh": "Hamstrings, biceps femoris short head",
+  "glute-max": "Glute max", "glute-med": "Glute med/min", "calf-gastroc": "Calves, gastrocnemius", "calf-soleus": "Calves, soleus" };
 
 // Per muscle: credit = sets (primary x1, secondary x secW), each faded linearly to zero over windowH hours.
 function muscleLoad() {
@@ -306,14 +315,18 @@ const FRONT = [
   ["delt-front", "ellipse", { cx: 134, cy: 79, rx: 9, ry: 13 }], ["delt-side", "ellipse", { cx: 147, cy: 87, rx: 7, ry: 14 }],
   ["chest-clavicular", "path", { d: "M101,72 L128,69 Q125,88 101,90 Z" }], ["chest-sternocostal", "path", { d: "M101,91 Q125,89 128,97 Q125,114 101,112 Z" }],
   ["abs", "rect", { x: 102, y: 118, width: 14, height: 64, rx: 6 }],
-  ["biceps", "ellipse", { cx: 153, cy: 120, rx: 8, ry: 24 }], ["forearm", "ellipse", { cx: 156, cy: 170, rx: 7, ry: 23 }],
-  ["quads", "ellipse", { cx: 122, cy: 255, rx: 14, ry: 48 }], ["adductors", "ellipse", { cx: 106, cy: 245, rx: 5, ry: 38 }]];
+  ["biceps-short", "ellipse", { cx: 148.5, cy: 114, rx: 4.5, ry: 17 }], ["biceps-long", "ellipse", { cx: 157.5, cy: 112, rx: 4.5, ry: 17 }], ["brachialis", "ellipse", { cx: 157, cy: 136, rx: 4.5, ry: 9 }],
+  ["forearm", "ellipse", { cx: 156, cy: 170, rx: 7, ry: 23 }], ["brachioradialis", "ellipse", { cx: 159, cy: 156, rx: 3.5, ry: 11 }],
+  ["quad-vi", "ellipse", { cx: 121, cy: 256, rx: 9, ry: 44 }], ["quad-vl", "ellipse", { cx: 132, cy: 256, rx: 5, ry: 40 }], ["quad-vm", "ellipse", { cx: 112, cy: 283, rx: 5, ry: 18 }],
+  ["quad-rf", "ellipse", { cx: 121, cy: 250, rx: 4.5, ry: 40 }], ["adductors", "ellipse", { cx: 106, cy: 245, rx: 4.5, ry: 36 }]];
 const BACK = [
   ["delt-rear", "ellipse", { cx: 136, cy: 80, rx: 10, ry: 13 }],
   ["upper-back", "path", { d: "M101,58 L128,70 L124,112 L101,114 Z" }], ["lats", "path", { d: "M101,114 L124,112 L133,128 L124,154 L101,174 Z" }],
-  ["triceps", "ellipse", { cx: 153, cy: 120, rx: 8, ry: 24 }], ["forearm", "ellipse", { cx: 156, cy: 170, rx: 7, ry: 23 }],
-  ["glutes", "ellipse", { cx: 114, cy: 207, rx: 14, ry: 15 }], ["hamstrings", "ellipse", { cx: 120, cy: 262, rx: 14, ry: 44 }],
-  ["calves", "ellipse", { cx: 120, cy: 338, rx: 10, ry: 30 }]];
+  ["triceps-long", "ellipse", { cx: 149, cy: 114, rx: 5, ry: 19 }], ["triceps-lateral", "ellipse", { cx: 157, cy: 112, rx: 4.5, ry: 17 }], ["triceps-medial", "ellipse", { cx: 153, cy: 136, rx: 6, ry: 9 }],
+  ["forearm", "ellipse", { cx: 156, cy: 170, rx: 7, ry: 23 }],
+  ["glute-max", "ellipse", { cx: 114, cy: 210, rx: 14, ry: 13 }], ["glute-med", "ellipse", { cx: 127, cy: 196, rx: 9, ry: 8 }],
+  ["ham-sm", "ellipse", { cx: 111.5, cy: 262, rx: 6, ry: 40 }], ["ham-bflh", "ellipse", { cx: 127.5, cy: 250, rx: 6, ry: 31 }], ["ham-bfsh", "ellipse", { cx: 128, cy: 285, rx: 5, ry: 14 }],
+  ["calf-soleus", "ellipse", { cx: 120, cy: 343, rx: 9, ry: 24 }], ["calf-gastroc", "ellipse", { cx: 120, cy: 330, rx: 10, ry: 19 }]];
 function bodySvg(shapes, load, title) {
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 200 392");
   const mk = (p, t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); p.append(n); return n; };
@@ -325,6 +338,22 @@ function bodySvg(shapes, load, title) {
   mk(svg, "text", { x: 100, y: 388, "text-anchor": "middle", fill: "#8d97a5", "font-size": 11 }, title);
   return svg;
 }
+function editMuscles(id) {
+  const ex = exById(id), cur = {};
+  (ex.primary || []).forEach(m => cur[m] = "p"); (ex.secondary || []).forEach(m => cur[m] = cur[m] || "s");
+  const modal = h("div", { class: "modal", onclick: ev => { if (ev.target === modal) modal.remove(); } });
+  const sels = Object.keys(MUSCLE_NAMES).map(m => h("select", { "data-m": m }, [["", "none"], ["p", "primary"], ["s", "secondary"]].map(([v, l]) => h("option", { value: v, selected: (cur[m] || "") === v }, l))));
+  const rows = Object.keys(MUSCLE_NAMES).map((m, i) => h("div", { class: "row item" }, h("div", { class: "grow" }, MUSCLE_NAMES[m]), h("div", { style: "width:130px" }, sels[i])));
+  const apply = () => {
+    state.mOverride[id] = { primary: sels.filter(x => x.value === "p").map(x => x.dataset.m), secondary: sels.filter(x => x.value === "s").map(x => x.dataset.m) };
+    save(); modal.remove(); render();
+  };
+  modal.append(h("div", { class: "sheet" }, h("h2", {}, ex.name),
+    h("div", { class: "row" }, h("button", { class: "primary grow", onclick: apply }, "Save"),
+      h("button", { class: "grow", onclick: () => { delete state.mOverride[id]; save(); modal.remove(); render(); } }, "Reset to default"),
+      h("button", { class: "ghost", onclick: () => modal.remove() }, "Cancel")), rows));
+  document.body.append(modal);
+}
 function viewBody(app) {
   const load = muscleLoad(), now = Date.now();
   app.append(h("h1", {}, "Body"),
@@ -332,6 +361,8 @@ function viewBody(app) {
       h("div", { class: "row", style: "margin-top:8px;justify-content:center" }, [0, 2, 4].map(v => h("span", { class: "dim", style: "display:flex;gap:4px;align-items:center" },
         h("span", { style: `width:14px;height:14px;border-radius:4px;background:${loadColor(v)};display:inline-block` }), ["rested", "some", "heavy"][v / 2]))),
       h("div", { class: "dim", style: "margin-top:8px" }, `Each set adds to its muscles (secondary muscles count ${state.secW}) and fades to white over ${state.windowH} hours. White means not trained in that window, so ready again. These credits are estimates.`)),
+    h("div", { class: "card" }, h("div", { class: "dim" }, "Which muscles each exercise credits is my approximation from general research and is debated. You can change it per exercise."),
+      h("div", { style: "height:8px" }), h("button", { class: "small", onclick: () => pickExercise(editMuscles) }, "Edit muscles for an exercise")),
     h("div", { class: "card" }, h("table", {}, h("tr", {}, h("th", {}, "Muscle"), h("th", {}, "Last trained"), h("th", {}, "Weighted sets in window")),
       Object.keys(MUSCLE_NAMES).map(m => { const o = load[m], hrs = o.last == null ? null : (now - o.last) / 36e5;
         return h("tr", {}, h("td", {}, MUSCLE_NAMES[m]), h("td", {}, hrs == null ? "never" : hrs < state.windowH ? Math.round(hrs) + " h ago" : Math.floor(hrs / 24) + " d ago"), h("td", {}, o.sets ? o.sets.toFixed(1) : "0")); }))));
@@ -387,7 +418,7 @@ function h2import() {
       const d = JSON.parse(await inp.files[0].text());
       if (!d || !Array.isArray(d.sessions)) throw new Error("bad");
       if (!confirm("Replace ALL current data with this backup?")) return;
-      state = { unit: d.unit || "kg", stallN: d.stallN || 3, windowH: d.windowH || 72, migrated72: true, secW: d.secW ?? 0.5, sessions: d.sessions, custom: d.custom || [] }; save(); render();
+      state = { unit: d.unit || "kg", stallN: d.stallN || 3, windowH: d.windowH || 72, migrated72: true, secW: d.secW ?? 0.5, mOverride: d.mOverride || {}, sessions: d.sessions, custom: d.custom || [] }; save(); render();
     } catch (e) { alert("That file is not a valid backup."); }
   });
   inp.click();
