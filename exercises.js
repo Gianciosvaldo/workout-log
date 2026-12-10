@@ -6,7 +6,7 @@ const TP = "Total Press (Panatta): https://www.panattasport.com/it/fit-evo/total
 const LIBRARY = [
   // CHEST
   ex("bb-bench", "Chest", "Barbell flat bench press", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"]),
-  ex("pec-fly-machine", "Chest", "Plate loaded fly machine", ["chest-sternocostal"], ["chest-clavicular", "delt-front"], "https://www.diamondfitnesspro.com/en/products/dap-incline-peck-fly/"),
+  ex("pec-fly-machine", "Chest", "Plate loaded fly machine", ["chest-sternocostal"], ["chest-clavicular", "delt-front"]),
   ex("chest-press-machine", "Chest", "Machine chest press (converging)", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"]),
   ex("tp-3", "Chest", "Total Press, setting 3 (parallel to floor)", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"], TP),
   ex("db-incline", "Chest", "Incline dumbbell press", ["chest-clavicular"], ["chest-sternocostal", "delt-front", "triceps"]),
