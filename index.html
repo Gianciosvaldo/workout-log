@@ -34,7 +34,7 @@ input[type=number]{text-align:center}
 .sets .n{color:var(--dim);text-align:center}
 .last{font-size:13px;color:var(--dim);margin-top:4px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0c0f13;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{flex:1;border:0;border-radius:0;background:none;min-height:56px;color:var(--dim)}
+.tabs button{flex:1;padding:6px 2px;font-size:14px;border:0;border-radius:0;background:none;min-height:56px;color:var(--dim)}
 .tabs button.on{color:var(--acc);font-weight:600}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:5}
 .sheet{background:var(--bg);width:100%;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:12px 12px calc(20px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
@@ -62,7 +62,7 @@ let progressEx = null;
 
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) return s; } catch (e) {}
-  return { unit: "kg", stallN: 3, sessions: [], custom: [] };
+  return { unit: "kg", stallN: 3, windowH: 48, secW: 0.5, sessions: [], custom: [] };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -76,6 +76,8 @@ const NO_UNI = new Set(["bb-bench", "dips", "chinups", "pullups-frontal", "pullu
 const allEx = () => LIBRARY.concat(state.custom);
 const exById = id => allEx().find(e => e.id === id) || { id, name: id + " (removed)", group: "Other" };
 const current = () => state.sessions.find(s => !s.done);
+const pad2 = n => String(n).padStart(2, "0");
+const toInput = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 const fmtDate = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
 
@@ -117,23 +119,37 @@ function status(hist) {
 // ---- views ----
 function render() {
   const app = document.getElementById("app"); app.replaceChildren();
-  ({ today: viewToday, progress: viewProgress, history: viewHistory, settings: viewSettings })[tab](app);
+  ({ today: viewToday, body: viewBody, progress: viewProgress, history: viewHistory, settings: viewSettings })[tab](app);
   const tabs = document.getElementById("tabs"); tabs.replaceChildren();
-  for (const [k, l] of [["today", "Workout"], ["progress", "Progress"], ["history", "History"], ["settings", "Settings"]])
+  for (const [k, l] of [["today", "Workout"], ["body", "Body"], ["progress", "Progress"], ["history", "History"], ["settings", "Settings"]])
     tabs.append(h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; render(); window.scrollTo(0, 0); } }, l));
 }
 
 function viewToday(app) {
   const s = current();
+  const startDate = h("input", { type: "datetime-local", value: toInput(Date.now()), max: toInput(Date.now()) });
   if (!s) {
     app.append(h("h1", {}, "Workout"),
       h("div", { class: "card" }, h("p", {}, "No workout in progress."),
-        h("button", { class: "primary", onclick: () => { state.sessions.push({ id: uid(), date: Date.now(), done: false, entries: [] }); save(); render(); } }, "Start workout")));
+        h("div", { class: "dim" }, "Date and time (change it to log a past workout)"),
+        startDate,
+        h("div", { style: "height:10px" }),
+        h("button", { class: "primary", onclick: () => {
+          const t = startDate.value ? new Date(startDate.value).getTime() : Date.now();
+          if (!isFinite(t) || t > Date.now() + 6e4) { alert("Pick a date and time that is not in the future."); return; }
+          state.sessions.push({ id: uid(), date: t, done: false, entries: [] }); save(); render();
+        } }, "Start workout")));
     const last = state.sessions.filter(x => x.done).sort((a, b) => b.date - a.date)[0];
     if (last) app.append(h("p", { class: "dim" }, "Last workout: " + fmtDate(last.date) + ", " + last.entries.length + " exercises."));
     return;
   }
-  app.append(h("h1", {}, "Workout · " + fmtDate(s.date)));
+  app.append(h("h1", {}, "Workout"),
+    h("div", { class: "card" }, h("div", { class: "dim" }, "Date and time of this workout"),
+      h("input", { type: "datetime-local", value: toInput(s.date), max: toInput(Date.now()), onchange: ev => {
+        const t = new Date(ev.target.value).getTime();
+        if (!isFinite(t) || t > Date.now() + 6e4) { alert("Pick a date and time that is not in the future."); ev.target.value = toInput(s.date); return; }
+        s.date = t; save();
+      } })));
   s.entries.forEach((en, i) => app.append(entryCard(s, en, i)));
   app.append(h("div", { class: "row" },
     h("button", { class: "primary grow", onclick: () => pickExercise(id => { s.entries.push({ ex: id, sets: [] }); save(); render(); }) }, "+ Add exercise")),
@@ -143,7 +159,7 @@ function viewToday(app) {
       h("button", { class: "grow", onclick: () => {
         s.entries.forEach(e => e.sets = e.sets.filter(x => e1rm(x) != null));
         s.entries = s.entries.filter(e => e.sets.length);
-        s.done = true; save(); tab = "history"; render();
+        s.done = true; s.endedAt = s.date > Date.now() - 3 * 36e5 ? Date.now() : s.date; save(); tab = "history"; render();
       } }, "Finish workout")));
 }
 
@@ -217,18 +233,88 @@ function viewProgress(app) {
 }
 
 function chart(hist) {
-  const NS = "http://www.w3.org/2000/svg", W = 600, H = 220, P = 30;
+  const NS = "http://www.w3.org/2000/svg", W = 600, H = 260, P = 34, B = 40;
   const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const mk = (t, a, txt) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (txt) n.textContent = txt; svg.append(n); return n; };
+  const mk = (t, a, txt) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (txt != null) n.textContent = txt; svg.append(n); return n; };
   if (hist.length < 2) { mk("text", { x: W / 2, y: H / 2, "text-anchor": "middle", fill: "#8d97a5", "font-size": 16 }, "Need 2+ sessions for a chart"); return svg; }
-  const ys = hist.map(x => x.e1), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.15 || 1;
-  const y0 = lo - pad, y1 = hi + pad;
-  const X = i => P + (W - 2 * P) * i / (hist.length - 1), Y = v => H - P - (H - 2 * P) * (v - y0) / (y1 - y0);
-  mk("text", { x: 4, y: 14, fill: "#8d97a5", "font-size": 12 }, y1.toFixed(0));
-  mk("text", { x: 4, y: H - 4, fill: "#8d97a5", "font-size": 12 }, y0.toFixed(0));
+  const ys = hist.map(x => x.e1), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.2 || 1;
+  const y0 = lo - pad, y1 = hi + pad, n = hist.length;
+  const X = i => P + (W - 2 * P) * i / (n - 1), Y = v => H - B - (H - B - 24) * (v - y0) / (y1 - y0);
+  mk("text", { x: 2, y: 14, fill: "#8d97a5", "font-size": 11 }, "est. 1RM " + y1.toFixed(0));
   mk("polyline", { points: hist.map((x, i) => X(i) + "," + Y(x.e1)).join(" "), fill: "none", stroke: "#ff4d4d", "stroke-width": 3 });
-  hist.forEach((x, i) => mk("circle", { cx: X(i), cy: Y(x.e1), r: 4, fill: "#ff4d4d" }));
+  const lbl = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const step = Math.ceil(n / 6);
+  hist.forEach((x, i) => {
+    mk("circle", { cx: X(i), cy: Y(x.e1), r: 4, fill: "#ff4d4d" });
+    if (n <= 10 || i === n - 1 || i % step === 0) {
+      mk("text", { x: X(i), y: Y(x.e1) - 9, "text-anchor": "middle", fill: "#eef1f5", "font-size": 11 }, `${x.best.w}×${x.best.r}`);
+      mk("text", { x: X(i), y: H - B + 16, "text-anchor": "middle", fill: "#8d97a5", "font-size": 11 }, lbl(x.date));
+    }
+  });
   return svg;
+}
+
+// ---- body diagram ----
+const MUSCLE_NAMES = { "chest-clavicular": "Chest, upper (clavicular)", "chest-sternocostal": "Chest, mid/lower (sternocostal)", "delt-front": "Front delts", "delt-side": "Side delts", "delt-rear": "Rear delts",
+  triceps: "Triceps", biceps: "Biceps", forearm: "Forearms", lats: "Lats", "upper-back": "Upper back", abs: "Abs", quads: "Quads", adductors: "Adductors", hamstrings: "Hamstrings", glutes: "Glutes", calves: "Calves" };
+
+// Per muscle: credit = sets (primary x1, secondary x secW), each faded linearly to zero over windowH hours.
+function muscleLoad() {
+  const now = Date.now(), W = state.windowH, out = {};
+  for (const m in MUSCLE_NAMES) out[m] = { v: 0, last: null, sets: 0 };
+  for (const s of state.sessions) {
+    const t = s.done ? (s.endedAt || s.date) : now, rem = Math.max(0, 1 - (now - t) / 36e5 / W);
+    for (const en of s.entries) {
+      const ex = exById(en.ex), n = en.sets.filter(x => e1rm(x) != null).length; if (!n) continue;
+      for (const [list, w] of [[ex.primary || [], 1], [ex.secondary || [], state.secW]]) for (const m of list) {
+        const o = out[m]; if (!o || w <= 0) continue;
+        o.v += n * w * rem; if (rem > 0) o.sets += n * w; if (o.last == null || t > o.last) o.last = t;
+      }
+    }
+  }
+  return out;
+}
+function loadColor(v) { // 0 = white, ~2 = dim red, 4+ = bright red
+  const t = Math.min(1, v / 4), L = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k)), W0 = [236, 240, 245], D = [150, 55, 55], B = [255, 40, 40];
+  const c = t <= 0 ? W0 : t < 0.5 ? L(W0, D, t * 2) : L(D, B, (t - 0.5) * 2);
+  return `rgb(${c.join(",")})`;
+}
+// Shapes are drawn for the viewer's right side and mirrored for the left.
+const SIL = ["M66,68 Q100,60 134,68 L131,120 L124,200 L76,200 L70,120 Z", "M138,74 Q160,76 163,100 L165,196 Q155,204 145,196 L142,110 Z",
+  "M101,200 L137,200 L134,300 L129,382 L109,382 L107,300 Z"];
+const FRONT = [
+  ["delt-front", "ellipse", { cx: 134, cy: 79, rx: 9, ry: 13 }], ["delt-side", "ellipse", { cx: 147, cy: 87, rx: 7, ry: 14 }],
+  ["chest-clavicular", "path", { d: "M101,72 L128,69 Q125,88 101,90 Z" }], ["chest-sternocostal", "path", { d: "M101,91 Q125,89 128,97 Q125,114 101,112 Z" }],
+  ["abs", "rect", { x: 102, y: 118, width: 14, height: 64, rx: 6 }],
+  ["biceps", "ellipse", { cx: 153, cy: 120, rx: 8, ry: 24 }], ["forearm", "ellipse", { cx: 156, cy: 170, rx: 7, ry: 23 }],
+  ["quads", "ellipse", { cx: 122, cy: 255, rx: 14, ry: 48 }], ["adductors", "ellipse", { cx: 106, cy: 245, rx: 5, ry: 38 }]];
+const BACK = [
+  ["delt-rear", "ellipse", { cx: 136, cy: 80, rx: 10, ry: 13 }],
+  ["upper-back", "path", { d: "M101,58 L128,70 L124,112 L101,114 Z" }], ["lats", "path", { d: "M101,114 L124,112 L133,128 L124,154 L101,174 Z" }],
+  ["triceps", "ellipse", { cx: 153, cy: 120, rx: 8, ry: 24 }], ["forearm", "ellipse", { cx: 156, cy: 170, rx: 7, ry: 23 }],
+  ["glutes", "ellipse", { cx: 114, cy: 207, rx: 14, ry: 15 }], ["hamstrings", "ellipse", { cx: 120, cy: 262, rx: 14, ry: 44 }],
+  ["calves", "ellipse", { cx: 120, cy: 338, rx: 10, ry: 30 }]];
+function bodySvg(shapes, load, title) {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 200 392");
+  const mk = (p, t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); p.append(n); return n; };
+  mk(svg, "circle", { cx: 100, cy: 30, r: 17, fill: "#222a34", stroke: "#3a4452" }); mk(svg, "rect", { x: 92, y: 44, width: 16, height: 18, fill: "#222a34" });
+  const grp = mirror => mk(svg, "g", mirror ? { transform: "translate(200 0) scale(-1 1)" } : {});
+  for (const mirror of [false, true]) { const g = grp(mirror); SIL.forEach(d => mk(g, "path", { d, fill: "#222a34", stroke: "#3a4452", "stroke-width": 1 })); }
+  for (const mirror of [false, true]) { const g = grp(mirror);
+    shapes.forEach(([m, t, a]) => mk(g, t, Object.assign({ fill: loadColor(load[m].v), stroke: "#11151a", "stroke-width": 1 }, a))); }
+  mk(svg, "text", { x: 100, y: 388, "text-anchor": "middle", fill: "#8d97a5", "font-size": 11 }, title);
+  return svg;
+}
+function viewBody(app) {
+  const load = muscleLoad(), now = Date.now();
+  app.append(h("h1", {}, "Body"),
+    h("div", { class: "card" }, h("div", { class: "row" }, bodySvg(FRONT, load, "FRONT"), bodySvg(BACK, load, "BACK")),
+      h("div", { class: "row", style: "margin-top:8px;justify-content:center" }, [0, 2, 4].map(v => h("span", { class: "dim", style: "display:flex;gap:4px;align-items:center" },
+        h("span", { style: `width:14px;height:14px;border-radius:4px;background:${loadColor(v)};display:inline-block` }), ["rested", "some", "heavy"][v / 2]))),
+      h("div", { class: "dim", style: "margin-top:8px" }, `Each set adds to its muscles (secondary muscles count ${state.secW}) and fades to white over ${state.windowH} hours. White means not trained in that window, so ready again. These credits are estimates.`)),
+    h("div", { class: "card" }, h("table", {}, h("tr", {}, h("th", {}, "Muscle"), h("th", {}, "Last trained"), h("th", {}, "Weighted sets in window")),
+      Object.keys(MUSCLE_NAMES).map(m => { const o = load[m], hrs = o.last == null ? null : (now - o.last) / 36e5;
+        return h("tr", {}, h("td", {}, MUSCLE_NAMES[m]), h("td", {}, hrs == null ? "never" : hrs < 48 ? Math.round(hrs) + " h ago" : Math.floor(hrs / 24) + " d ago"), h("td", {}, o.sets ? o.sets.toFixed(1) : "0")); }))));
 }
 
 function viewHistory(app) {
@@ -237,6 +323,10 @@ function viewHistory(app) {
   if (!done.length) app.append(h("p", { class: "dim" }, "No finished workouts yet."));
   for (const s of done) app.append(h("div", { class: "card" },
     h("div", { class: "row" }, h("strong", { class: "grow" }, new Date(s.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })),
+      h("button", { class: "small", onclick: () => {
+        if (current()) { alert("Finish or discard the workout in progress first."); return; }
+        s.done = false; save(); tab = "today"; render();
+      } }, "Edit"),
       h("button", { class: "small ghost", onclick: () => { if (confirm("Delete this workout permanently?")) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Delete")),
     s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name + (e.uni ? " (one side)" : "")), ": " + e.sets.map(x => `${x.w}×${x.r}` + (x.rir ? "@" + x.rir : "")).join(", ")))));
 }
@@ -251,6 +341,10 @@ function viewSettings(app) {
       h("select", { onchange: ev => { state.unit = ev.target.value; save(); } }, ["kg", "lb"].map(u => h("option", { value: u, selected: u === state.unit }, u))),
       h("h2", {}, "Stall after N sessions without a new best"),
       h("input", { type: "number", inputmode: "numeric", min: 2, max: 10, value: state.stallN, onchange: ev => { state.stallN = Math.max(2, Math.min(10, parseInt(ev.target.value) || 3)); save(); } })),
+    h("div", { class: "card" }, h("h2", {}, "Body diagram: recovery window (hours)"),
+      h("input", { type: "number", inputmode: "numeric", min: 12, max: 168, value: state.windowH, onchange: ev => { state.windowH = Math.max(12, Math.min(168, parseInt(ev.target.value) || 48)); save(); } }),
+      h("h2", {}, "Credit for secondary muscles (0 to 1)"),
+      h("input", { type: "text", inputmode: "decimal", value: state.secW, onchange: ev => { const v = num(ev.target.value); state.secW = v == null ? 0.5 : Math.max(0, Math.min(1, v)); save(); } })),
     h("div", { class: "card" }, h("h2", {}, "Backup"),
       h("p", { class: "dim" }, "Your data lives only in this browser. Clearing Safari data or deleting the app erases it. Export a backup regularly."),
       h("div", { class: "row" },
@@ -273,7 +367,7 @@ function h2import() {
       const d = JSON.parse(await inp.files[0].text());
       if (!d || !Array.isArray(d.sessions)) throw new Error("bad");
       if (!confirm("Replace ALL current data with this backup?")) return;
-      state = { unit: d.unit || "kg", stallN: d.stallN || 3, sessions: d.sessions, custom: d.custom || [] }; save(); render();
+      state = { unit: d.unit || "kg", stallN: d.stallN || 3, windowH: d.windowH || 48, secW: d.secW ?? 0.5, sessions: d.sessions, custom: d.custom || [] }; save(); render();
     } catch (e) { alert("That file is not a valid backup."); }
   });
   inp.click();
