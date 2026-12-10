@@ -57,6 +57,7 @@ const LIBRARY = [
   // QUADS
   ex("leg-press", "Quads", "Leg press", ["quads"], ["glutes"]),
   ex("quad-ext", "Quads", "Quad extension", ["quads"]),
+  ex("adduction", "Quads", "Adduction", ["adductors"]),
   // HAMSTRINGS
   ex("ham-curl-seated", "Hamstrings", "Ham curl, seated", ["hamstrings"]),
   ex("ham-curl-standing", "Hamstrings", "Ham curl, standing", ["hamstrings"]),
