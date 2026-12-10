@@ -173,7 +173,15 @@ const Community = (() => {
     if (!enabled()) { app.append(h("div", { class: "card" }, h("p", { class: "dim" }, "The community isn't set up yet."))); return; }
     if (!joined()) { app.append(h("p", {}, "Join to see others' PRs, compare lifts and show your streak."), profileForm(null, render)); return; }
     const me = h("div", {}), feed = h("div", { class: "card" }, h("div", { class: "dim" }, "Loading…")), cmp = h("div", { class: "card" }, h("div", { class: "dim" }, "Loading…"));
-    app.append(me, h("h2", {}, "Compare"), cmp, h("h2", {}, "Recent PRs"), feed);
+    const mem = h("div", { class: "card" }, h("div", { class: "dim" }, "Loading…"));
+    app.append(me, h("h2", {}, "Members"), mem, h("h2", {}, "Compare"), cmp, h("h2", {}, "Recent PRs"), feed);
+
+    Promise.all([api("profiles?select=id,name,avatar,streak,last_log&order=updated_at.desc&limit=200"), api("bests?select=user_id&limit=5000")]).then(([ps, bs]) => {
+      const n = {}; (bs || []).forEach(x => n[x.user_id] = (n[x.user_id] || 0) + 1);
+      mem.replaceChildren(...(ps || []).sort((a, b) => liveStreak(b) - liveStreak(a) || (n[b.id] || 0) - (n[a.id] || 0)).map(p => h("div", { class: "row", style: "align-items:center;gap:10px;padding:6px 0" }, avatar(p, 30),
+        h("div", { class: "grow" }, nameLine(p), p.id === auth.uid ? h("span", { class: "dim" }, " (" + T("you") + ")") : null),
+        h("div", { class: "dim" }, (n[p.id] || 0) + " " + T((n[p.id] || 0) === 1 ? "lift shared" : "lifts shared")))));
+    }).catch(() => mem.replaceChildren(h("div", { class: "dim" }, T("Could not connect. Check your internet and try again."))));
 
     api("profiles?id=eq." + auth.uid + "&select=*").then(r => {
       const p = r && r[0];
@@ -200,7 +208,7 @@ const Community = (() => {
       if (!compareEx || !keys.includes(compareEx)) compareEx = keys.find(k => mine.includes(k)) || keys[0];
       const list = h("div", {});
       const sel = h("select", { onchange: ev => { compareEx = ev.target.value; drawRank(); } }, keys.map(k => h("option", { value: k, selected: k === compareEx }, exLabel(k))));
-      cmp.append(sel, h("div", { style: "height:8px" }), list, h("div", { class: "dim", style: "margin-top:6px" }, "Ranked by estimated 1RM. Numbers are self-reported and not adjusted for bodyweight."));
+      cmp.append(sel, h("div", { style: "height:8px" }), list, h("div", { class: "dim", style: "margin-top:6px" }, "Only people who logged this exercise appear here."), h("div", { class: "dim", style: "margin-top:6px" }, "Ranked by estimated 1RM. Numbers are self-reported and not adjusted for bodyweight."));
       async function drawRank() {
         list.replaceChildren(h("div", { class: "dim" }, "Loading…"));
         try {

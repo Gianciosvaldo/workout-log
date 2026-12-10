@@ -130,6 +130,7 @@ Object.assign(IT, {
   "No lifts shared yet.": "Nessun carico condiviso.", "Ranked by estimated 1RM. Numbers are self-reported and not adjusted for bodyweight.": "Classifica per 1RM stimato. I numeri sono inseriti dagli utenti e non tengono conto del peso corporeo.",
   "Leave community": "Lascia la community",
   "Leave the community? Your name, photo, shared lifts and PRs are deleted from the server. Your workouts on this phone are not touched.": "Lasciare la community? Nome, foto, carichi condivisi e record vengono cancellati dal server. Gli allenamenti su questo telefono restano.",
-  "est. 1RM": "1RM stim.",
+  "est. 1RM": "1RM stim.", "Members": "Membri", "you": "tu", "lifts shared": "carichi condivisi", "lift shared": "carico condiviso",
+  "Only people who logged this exercise appear here.": "Qui compare solo chi ha registrato questo esercizio.",
 });
 IT_RULES.push([/^(\d+) min ago$/, (m, n) => `${n} min fa`]);
