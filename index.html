@@ -61,8 +61,9 @@ let tab = "today";
 let progressEx = null;
 
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) return s; } catch (e) {}
-  return { unit: "kg", stallN: 3, windowH: 48, secW: 0.5, sessions: [], custom: [] };
+  const def = { unit: "kg", stallN: 3, windowH: 48, secW: 0.5, sessions: [], custom: [] };
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) return Object.assign({}, def, s); } catch (e) {}
+  return def;
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -290,7 +291,8 @@ function muscleLoad() {
   }
   return out;
 }
-function loadColor(v) { // 0 = white, ~2 = dim red, 4+ = bright red
+function loadColor(v) {
+  if (!isFinite(v)) v = 0; // 0 = white, ~2 = dim red, 4+ = bright red
   const t = Math.min(1, v / 4), L = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k)), W0 = [236, 240, 245], D = [150, 55, 55], B = [255, 40, 40];
   const c = t <= 0 ? W0 : t < 0.5 ? L(W0, D, t * 2) : L(D, B, (t - 0.5) * 2);
   return `rgb(${c.join(",")})`;
