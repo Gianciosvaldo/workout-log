@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workout Log">
+<meta name="theme-color" content="#111418">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Workout Log</title>
+<style>
+:root{--bg:#111418;--card:#1b2027;--line:#2a313b;--text:#eef1f5;--dim:#8d97a5;--acc:#ff4d4d;--ok:#3ecf8e;--warn:#f5b83d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(70px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:6px 0 12px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:18px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+.dim{color:var(--dim);font-size:13px}
+button{font:inherit;color:var(--text);background:#262d37;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.ghost{background:none}
+button.small{min-height:36px;padding:6px 10px;font-size:14px}
+input,select{font:inherit;color:var(--text);background:#10141a;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;min-height:44px}
+input[type=number]{text-align:center}
+.sets{display:grid;grid-template-columns:28px 1fr 1fr 1fr 40px;gap:6px;align-items:center;margin-top:8px}
+.sets .hd{font-size:12px;color:var(--dim);text-align:center}
+.sets .n{color:var(--dim);text-align:center}
+.last{font-size:13px;color:var(--dim);margin-top:4px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0c0f13;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;border-radius:0;background:none;min-height:56px;color:var(--dim)}
+.tabs button.on{color:var(--acc);font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:var(--bg);width:100%;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:12px 12px calc(20px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.item{padding:12px;border-bottom:1px solid var(--line)}
+.flag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:600}
+.flag.stall{background:#4a3a10;color:var(--warn)}
+.flag.up{background:#12382a;color:var(--ok)}
+.flag.na{background:#262d37;color:var(--dim)}
+svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--dim);font-weight:500;font-size:12px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="tabs" id="tabs"></nav>
+<script src="exercises.js"></script>
+<script>
+"use strict";
+const KEY = "workoutlog.v1";
+let state = load();
+let tab = "today";
+let progressEx = null;
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) return s; } catch (e) {}
+  return { unit: "kg", stallN: 3, sessions: [], custom: [] };
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { alert("Could not save! Storage may be full or blocked. Export a backup now."); }
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const allEx = () => LIBRARY.concat(state.custom);
+const exById = id => allEx().find(e => e.id === id) || { id, name: id + " (removed)", group: "Other" };
+const current = () => state.sessions.find(s => !s.done);
+const fmtDate = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+
+// ---- progress maths ----
+// Estimated 1RM (Epley) using reps + reps-in-reserve as the true rep capacity.
+function e1rm(s) {
+  const w = num(s.w), r = num(s.r); if (w == null || r == null || r <= 0) return null;
+  const cap = r + (num(s.rir) || 0);
+  return w * (1 + cap / 30);
+}
+function historyFor(id, excludeSession) {
+  return state.sessions.filter(s => s.done && s.id !== excludeSession).map(s => {
+    const e = s.entries.find(x => x.ex === id); if (!e) return null;
+    const sets = e.sets.filter(x => e1rm(x) != null); if (!sets.length) return null;
+    let best = sets[0]; for (const x of sets) if (e1rm(x) > e1rm(best)) best = x;
+    return { date: s.date, sets, best, e1: e1rm(best) };
+  }).filter(Boolean).sort((a, b) => a.date - b.date);
+}
+function status(hist) {
+  const n = state.stallN;
+  if (hist.length < n + 1) return { t: "na", label: "Not enough data" };
+  const before = Math.max(...hist.slice(0, -n).map(x => x.e1));
+  const recent = Math.max(...hist.slice(-n).map(x => x.e1));
+  return recent > before + 1e-9 ? { t: "up", label: "Progressing" } : { t: "stall", label: "Stalled (" + n + " sessions)" };
+}
+
+// ---- views ----
+function render() {
+  const app = document.getElementById("app"); app.replaceChildren();
+  ({ today: viewToday, progress: viewProgress, history: viewHistory, settings: viewSettings })[tab](app);
+  const tabs = document.getElementById("tabs"); tabs.replaceChildren();
+  for (const [k, l] of [["today", "Workout"], ["progress", "Progress"], ["history", "History"], ["settings", "Settings"]])
+    tabs.append(h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; render(); window.scrollTo(0, 0); } }, l));
+}
+
+function viewToday(app) {
+  const s = current();
+  if (!s) {
+    app.append(h("h1", {}, "Workout"),
+      h("div", { class: "card" }, h("p", {}, "No workout in progress."),
+        h("button", { class: "primary", onclick: () => { state.sessions.push({ id: uid(), date: Date.now(), done: false, entries: [] }); save(); render(); } }, "Start workout")));
+    const last = state.sessions.filter(x => x.done).sort((a, b) => b.date - a.date)[0];
+    if (last) app.append(h("p", { class: "dim" }, "Last workout: " + fmtDate(last.date) + ", " + last.entries.length + " exercises."));
+    return;
+  }
+  app.append(h("h1", {}, "Workout · " + fmtDate(s.date)));
+  s.entries.forEach((en, i) => app.append(entryCard(s, en, i)));
+  app.append(h("div", { class: "row" },
+    h("button", { class: "primary grow", onclick: () => pickExercise(id => { s.entries.push({ ex: id, sets: [] }); save(); render(); }) }, "+ Add exercise")),
+    h("div", { style: "height:12px" }),
+    h("div", { class: "row" },
+      h("button", { class: "grow", onclick: () => { if (confirm("Discard this workout?")) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Discard"),
+      h("button", { class: "grow", onclick: () => {
+        s.entries.forEach(e => e.sets = e.sets.filter(x => e1rm(x) != null));
+        s.entries = s.entries.filter(e => e.sets.length);
+        s.done = true; save(); tab = "history"; render();
+      } }, "Finish workout")));
+}
+
+function entryCard(s, en, i) {
+  const ex = exById(en.ex);
+  const prev = historyFor(en.ex, s.id).slice(-1)[0];
+  const grid = h("div", { class: "sets" }, h("div", { class: "hd" }, "#"), h("div", { class: "hd" }, state.unit), h("div", { class: "hd" }, "reps"), h("div", { class: "hd" }, "RIR"), h("div"));
+  en.sets.forEach((set, j) => {
+    const mk = (f, mode, ph) => h("input", { type: "text", inputmode: mode, value: set[f] ?? "", placeholder: ph, enterkeyhint: "next",
+      oninput: ev => { set[f] = ev.target.value; save(); } });
+    grid.append(h("div", { class: "n" }, String(j + 1)), mk("w", "decimal", ""), mk("r", "numeric", ""), mk("rir", "numeric", ""),
+      h("button", { class: "ghost small", "aria-label": "Remove set", onclick: () => { en.sets.splice(j, 1); save(); render(); } }, "✕"));
+  });
+  return h("div", { class: "card" },
+    h("div", { class: "row" },
+      h("div", { class: "grow" }, h("strong", {}, ex.name), h("div", { class: "dim" }, ex.group)),
+      h("button", { class: "small", onclick: () => pickExercise(id => { en.ex = id; save(); render(); }) }, "Swap"),
+      h("button", { class: "small ghost", "aria-label": "Remove exercise", onclick: () => { if (!en.sets.length || confirm("Remove this exercise and its sets?")) { s.entries.splice(i, 1); save(); render(); } } }, "✕")),
+    prev ? h("div", { class: "last" }, "Last (" + fmtDate(prev.date) + "): " + prev.sets.map(x => `${x.w}×${x.r}` + (x.rir !== "" && x.rir != null ? "@" + x.rir : "")).join(", ")) : h("div", { class: "last" }, "No previous sets"),
+    grid,
+    h("div", { style: "height:8px" }),
+    h("button", { class: "small", onclick: () => {
+      const l = en.sets[en.sets.length - 1] || (prev && prev.sets[prev.sets.length - 1]) || {};
+      en.sets.push({ w: l.w ?? "", r: l.r ?? "", rir: l.rir ?? "" }); save(); render();
+    } }, "+ Add set"));
+}
+
+function pickExercise(cb) {
+  const modal = h("div", { class: "modal", onclick: ev => { if (ev.target === modal) modal.remove(); } });
+  const list = h("div");
+  const search = h("input", { type: "search", placeholder: "Search exercises", oninput: draw });
+  function draw() {
+    list.replaceChildren();
+    const q = search.value.trim().toLowerCase();
+    const items = allEx().filter(e => !q || (e.name + " " + e.group).toLowerCase().includes(q));
+    const groups = GROUP_ORDER.concat([...new Set(items.map(e => e.group))].filter(g => !GROUP_ORDER.includes(g)));
+    for (const g of groups) {
+      const ex = items.filter(e => e.group === g); if (!ex.length) continue;
+      list.append(h("h2", {}, g));
+      for (const e of ex) list.append(h("div", { class: "item", onclick: () => { modal.remove(); cb(e.id); } }, e.name));
+    }
+    if (!items.length) list.append(h("p", { class: "dim" }, "No match."));
+  }
+  const addBtn = h("button", { class: "small", onclick: () => {
+    const name = prompt("New exercise name"); if (!name || !name.trim()) return;
+    const group = prompt("Muscle group (e.g. Chest, Lats, Quads)", search.value ? "" : "Other") || "Other";
+    const e = { id: "c-" + uid(), group: group.trim() || "Other", name: name.trim(), primary: [], secondary: [], note: "" };
+    state.custom.push(e); save(); modal.remove(); cb(e.id);
+  } }, "+ New exercise");
+  modal.append(h("div", { class: "sheet" }, h("div", { class: "row" }, h("div", { class: "grow" }, search), h("button", { class: "ghost", onclick: () => modal.remove() }, "Close")), h("div", { style: "height:8px" }), addBtn, list));
+  document.body.append(modal); draw();
+}
+
+function viewProgress(app) {
+  app.append(h("h1", {}, "Progress"));
+  const used = [...new Set(state.sessions.filter(s => s.done).flatMap(s => s.entries.map(e => e.ex)))];
+  if (!used.length) { app.append(h("p", { class: "dim" }, "Finish a workout to see progress here.")); return; }
+  if (!progressEx || !used.includes(progressEx)) progressEx = used[0];
+  const sel = h("select", { onchange: ev => { progressEx = ev.target.value; render(); } },
+    used.map(id => h("option", { value: id, selected: id === progressEx }, exById(id).name)));
+  const hist = historyFor(progressEx);
+  const st = status(hist);
+  app.append(sel, h("div", { style: "height:10px" }),
+    h("div", { class: "card" }, h("span", { class: "flag " + st.t }, st.label),
+      h("div", { class: "dim", style: "margin-top:6px" }, "Based on estimated 1RM of your best set each session (weight × (1 + (reps + RIR) / 30)). Rep ranges above about 10 make this less accurate.")),
+    h("div", { class: "card" }, chart(hist)),
+    h("div", { class: "card" }, h("table", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Best set"), h("th", {}, "Est. 1RM"), h("th", {}, "Sets")),
+      hist.slice().reverse().map(x => h("tr", {}, h("td", {}, fmtDate(x.date)), h("td", {}, `${x.best.w} × ${x.best.r}` + (x.best.rir ? " @" + x.best.rir : "")), h("td", {}, x.e1.toFixed(1)), h("td", {}, String(x.sets.length)))))));
+}
+
+function chart(hist) {
+  const NS = "http://www.w3.org/2000/svg", W = 600, H = 220, P = 30;
+  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const mk = (t, a, txt) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (txt) n.textContent = txt; svg.append(n); return n; };
+  if (hist.length < 2) { mk("text", { x: W / 2, y: H / 2, "text-anchor": "middle", fill: "#8d97a5", "font-size": 16 }, "Need 2+ sessions for a chart"); return svg; }
+  const ys = hist.map(x => x.e1), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.15 || 1;
+  const y0 = lo - pad, y1 = hi + pad;
+  const X = i => P + (W - 2 * P) * i / (hist.length - 1), Y = v => H - P - (H - 2 * P) * (v - y0) / (y1 - y0);
+  mk("text", { x: 4, y: 14, fill: "#8d97a5", "font-size": 12 }, y1.toFixed(0));
+  mk("text", { x: 4, y: H - 4, fill: "#8d97a5", "font-size": 12 }, y0.toFixed(0));
+  mk("polyline", { points: hist.map((x, i) => X(i) + "," + Y(x.e1)).join(" "), fill: "none", stroke: "#ff4d4d", "stroke-width": 3 });
+  hist.forEach((x, i) => mk("circle", { cx: X(i), cy: Y(x.e1), r: 4, fill: "#ff4d4d" }));
+  return svg;
+}
+
+function viewHistory(app) {
+  app.append(h("h1", {}, "History"));
+  const done = state.sessions.filter(s => s.done).sort((a, b) => b.date - a.date);
+  if (!done.length) app.append(h("p", { class: "dim" }, "No finished workouts yet."));
+  for (const s of done) app.append(h("div", { class: "card" },
+    h("div", { class: "row" }, h("strong", { class: "grow" }, new Date(s.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })),
+      h("button", { class: "small ghost", onclick: () => { if (confirm("Delete this workout permanently?")) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Delete")),
+    s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name), ": " + e.sets.map(x => `${x.w}×${x.r}` + (x.rir ? "@" + x.rir : "")).join(", ")))));
+}
+
+function download(name, text, type) {
+  const a = h("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  document.body.append(a); a.click(); a.remove();
+}
+function viewSettings(app) {
+  app.append(h("h1", {}, "Settings"),
+    h("div", { class: "card" }, h("h2", {}, "Unit"),
+      h("select", { onchange: ev => { state.unit = ev.target.value; save(); } }, ["kg", "lb"].map(u => h("option", { value: u, selected: u === state.unit }, u))),
+      h("h2", {}, "Stall after N sessions without a new best"),
+      h("input", { type: "number", inputmode: "numeric", min: 2, max: 10, value: state.stallN, onchange: ev => { state.stallN = Math.max(2, Math.min(10, parseInt(ev.target.value) || 3)); save(); } })),
+    h("div", { class: "card" }, h("h2", {}, "Backup"),
+      h("p", { class: "dim" }, "Your data lives only in this browser. Clearing Safari data or deleting the app erases it. Export a backup regularly."),
+      h("div", { class: "row" },
+        h("button", { class: "primary grow", onclick: () => download("workout-backup-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(state), "application/json") }, "Export backup"),
+        h("button", { class: "grow", onclick: exportCsv }, "Export CSV")),
+      h("div", { style: "height:8px" }),
+      h("button", { onclick: () => h2import() }, "Restore from backup")));
+}
+function exportCsv() {
+  const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const rows = [["date", "exercise", "group", "set", "weight_" + state.unit, "reps", "rir"]];
+  state.sessions.filter(s => s.done).sort((a, b) => a.date - b.date).forEach(s => s.entries.forEach(e => e.sets.forEach((x, i) =>
+    rows.push([new Date(s.date).toISOString().slice(0, 10), exById(e.ex).name, exById(e.ex).group, i + 1, x.w, x.r, x.rir]))));
+  download("workout-log.csv", rows.map(r => r.map(q).join(",")).join("\n"), "text/csv");
+}
+function h2import() {
+  const inp = h("input", { type: "file", accept: ".json,application/json" });
+  inp.addEventListener("change", async () => {
+    try {
+      const d = JSON.parse(await inp.files[0].text());
+      if (!d || !Array.isArray(d.sessions)) throw new Error("bad");
+      if (!confirm("Replace ALL current data with this backup?")) return;
+      state = { unit: d.unit || "kg", stallN: d.stallN || 3, sessions: d.sessions, custom: d.custom || [] }; save(); render();
+    } catch (e) { alert("That file is not a valid backup."); }
+  });
+  inp.click();
+}
+
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
