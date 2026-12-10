@@ -53,6 +53,7 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 <main id="app"></main>
 <nav class="tabs" id="tabs"></nav>
 <script src="exercises.js"></script>
+<script src="body.js"></script>
 <script>
 "use strict";
 const KEY = "workoutlog.v1";
@@ -308,25 +309,6 @@ function loadColor(v) {
   const c = t <= 0 ? W0 : t < 0.5 ? L(W0, D, t * 2) : L(D, B, (t - 0.5) * 2);
   return `rgb(${c.join(",")})`;
 }
-// Shapes are drawn for the viewer's right side and mirrored for the left.
-const SIL = ["M66,68 Q100,60 134,68 L131,120 L124,200 L76,200 L70,120 Z", "M138,74 Q160,76 163,100 L165,196 Q155,204 145,196 L142,110 Z",
-  "M101,200 L137,200 L134,300 L129,382 L109,382 L107,300 Z"];
-const FRONT = [
-  ["delt-front", "ellipse", { cx: 134, cy: 79, rx: 9, ry: 13 }], ["delt-side", "ellipse", { cx: 147, cy: 87, rx: 7, ry: 14 }],
-  ["chest-clavicular", "path", { d: "M101,72 L128,69 Q125,88 101,90 Z" }], ["chest-sternocostal", "path", { d: "M101,91 Q125,89 128,97 Q125,114 101,112 Z" }],
-  ["abs", "rect", { x: 102, y: 118, width: 14, height: 64, rx: 6 }],
-  ["biceps-short", "ellipse", { cx: 148.5, cy: 114, rx: 4.5, ry: 17 }], ["biceps-long", "ellipse", { cx: 157.5, cy: 112, rx: 4.5, ry: 17 }], ["brachialis", "ellipse", { cx: 157, cy: 136, rx: 4.5, ry: 9 }],
-  ["forearm", "ellipse", { cx: 156, cy: 170, rx: 7, ry: 23 }], ["brachioradialis", "ellipse", { cx: 159, cy: 156, rx: 3.5, ry: 11 }],
-  ["quad-vi", "ellipse", { cx: 121, cy: 256, rx: 9, ry: 44 }], ["quad-vl", "ellipse", { cx: 132, cy: 256, rx: 5, ry: 40 }], ["quad-vm", "ellipse", { cx: 112, cy: 283, rx: 5, ry: 18 }],
-  ["quad-rf", "ellipse", { cx: 121, cy: 250, rx: 4.5, ry: 40 }], ["adductors", "ellipse", { cx: 106, cy: 245, rx: 4.5, ry: 36 }]];
-const BACK = [
-  ["delt-rear", "ellipse", { cx: 136, cy: 80, rx: 10, ry: 13 }],
-  ["upper-back", "path", { d: "M101,58 L128,70 L124,112 L101,114 Z" }], ["lats", "path", { d: "M101,114 L124,112 L133,128 L124,154 L101,174 Z" }],
-  ["triceps-long", "ellipse", { cx: 149, cy: 114, rx: 5, ry: 19 }], ["triceps-lateral", "ellipse", { cx: 157, cy: 112, rx: 4.5, ry: 17 }], ["triceps-medial", "ellipse", { cx: 153, cy: 136, rx: 6, ry: 9 }],
-  ["forearm", "ellipse", { cx: 156, cy: 170, rx: 7, ry: 23 }],
-  ["glute-max", "ellipse", { cx: 114, cy: 210, rx: 14, ry: 13 }], ["glute-med", "ellipse", { cx: 127, cy: 196, rx: 9, ry: 8 }],
-  ["ham-sm", "ellipse", { cx: 111.5, cy: 262, rx: 6, ry: 40 }], ["ham-bflh", "ellipse", { cx: 127.5, cy: 250, rx: 6, ry: 31 }], ["ham-bfsh", "ellipse", { cx: 128, cy: 285, rx: 5, ry: 14 }],
-  ["calf-soleus", "ellipse", { cx: 120, cy: 343, rx: 9, ry: 24 }], ["calf-gastroc", "ellipse", { cx: 120, cy: 330, rx: 10, ry: 19 }]];
 function bodySvg(shapes, load, title) {
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 200 392");
   const mk = (p, t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); p.append(n); return n; };
