@@ -161,8 +161,10 @@ function viewToday(app) {
       h("input", { type: "datetime-local", value: toInput(s.date), max: toInput(Date.now()), onchange: ev => {
         const t = new Date(ev.target.value).getTime();
         if (!isFinite(t) || t > Date.now() + 6e4) { alert("Pick a date and time that is not in the future."); ev.target.value = toInput(s.date); return; }
+        if (s.entries.length && !confirm("Move this whole workout, with its " + s.entries.length + " exercise(s), to the new date?\n\nTo log a different day instead, press Cancel, tap Finish workout, then Start workout.")) { ev.target.value = toInput(s.date); return; }
         s.date = t; save();
-      } })));
+      } }),
+      h("div", { class: "dim", style: "margin-top:6px" }, "Changing this moves the whole workout. To log a different day, tap Finish workout first, then Start workout.")));
   s.entries.forEach((en, i) => app.append(entryCard(s, en, i)));
   app.append(h("div", { class: "row" },
     h("button", { class: "primary grow", onclick: () => pickExercise(id => { s.entries.push({ ex: id, sets: [] }); save(); render(); }) }, "+ Add exercise")),
