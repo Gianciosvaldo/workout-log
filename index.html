@@ -56,6 +56,7 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 <script src="body.js"></script>
 <script>
 "use strict";
+const BUILD = "2026-12-10 erectors";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -384,7 +385,8 @@ function viewSettings(app) {
         h("button", { class: "primary grow", onclick: () => download("workout-backup-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(state), "application/json") }, "Export backup"),
         h("button", { class: "grow", onclick: exportCsv }, "Export CSV")),
       h("div", { style: "height:8px" }),
-      h("button", { onclick: () => h2import() }, "Restore from backup")));
+      h("button", { onclick: () => h2import() }, "Restore from backup")),
+    h("p", { class: "dim" }, "App version: " + BUILD));
 }
 function exportCsv() {
   const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
