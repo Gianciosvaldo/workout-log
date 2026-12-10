@@ -34,7 +34,7 @@ input[type=number]{text-align:center}
 .sets .n{color:var(--dim);text-align:center}
 .last{font-size:13px;color:var(--dim);margin-top:4px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0c0f13;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{flex:1;padding:6px 2px;font-size:14px;border:0;border-radius:0;background:none;min-height:56px;color:var(--dim)}
+.tabs button{flex:1;padding:6px 0;font-size:12px;border:0;border-radius:0;background:none;min-height:56px;color:var(--dim)}
 .tabs button.on{color:var(--acc);font-weight:600}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:5}
 .sheet{background:var(--bg);width:100%;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:12px 12px calc(20px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
@@ -57,9 +57,10 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 <script src="exercises.js"></script>
 <script src="body.js"></script>
 <script src="i18n.js"></script>
+<script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-10 notes-it";
+const BUILD = "2026-12-10 community";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -143,9 +144,9 @@ function status(hist) {
 // ---- views ----
 function render() {
   const app = document.getElementById("app"); app.replaceChildren();
-  ({ today: viewToday, body: viewBody, progress: viewProgress, history: viewHistory, settings: viewSettings })[tab](app);
+  ({ today: viewToday, body: viewBody, progress: viewProgress, history: viewHistory, social: Community.view, settings: viewSettings })[tab](app);
   const tabs = document.getElementById("tabs"); tabs.replaceChildren();
-  for (const [k, l] of [["today", "Workout"], ["body", "Body"], ["progress", "Progress"], ["history", "History"], ["settings", "Settings"]])
+  for (const [k, l] of [["today", "Workout"], ["body", "Body"], ["progress", "Progress"], ["history", "History"], ["social", "Social"], ["settings", "Settings"]])
     tabs.append(h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; render(); window.scrollTo(0, 0); } }, l));
 }
 
@@ -187,7 +188,7 @@ function viewToday(app) {
       h("button", { class: "grow", onclick: () => {
         s.entries.forEach(e => e.sets = e.sets.filter(x => e1rm(x) != null || (e.uni && e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null)));
         s.entries = s.entries.filter(e => e.sets.length);
-        s.done = true; s.endedAt = s.date > Date.now() - 3 * 36e5 ? Date.now() : s.date; save(); tab = "history"; render();
+        s.done = true; s.endedAt = s.date > Date.now() - 3 * 36e5 ? Date.now() : s.date; save(); Community.onFinish(s); tab = "history"; render();
       } }, "Finish workout")));
 }
 
@@ -434,6 +435,8 @@ function h2import() {
 }
 
 render();
+Community.maybeWelcome();
+Community.sync().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
