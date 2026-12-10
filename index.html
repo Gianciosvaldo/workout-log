@@ -99,13 +99,25 @@ function e1rm(s) {
   const cap = r + (num(s.rir) || 0);
   return w * (1 + cap / 30);
 }
+// A one-side set stores left in w/r/rir and right in rw/rr/rrir. expand() turns an entry into plain sets (with .side for one-side work).
+function expand(en) {
+  if (!en.uni) return en.sets.filter(x => e1rm(x) != null);
+  const out = [];
+  en.sets.forEach(x => {
+    const L = { w: x.w, r: x.r, rir: x.rir, side: "L" }, R = { w: x.rw, r: x.rr, rir: x.rrir, side: "R" };
+    if (e1rm(L) != null) out.push(L); if (e1rm(R) != null) out.push(R);
+  });
+  return out;
+}
+const setCount = en => en.uni ? en.sets.filter(x => e1rm(x) != null || e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null).length : expand(en).length;
+const fmtSet = x => `${x.w}×${x.r}` + (x.rir !== "" && x.rir != null ? "@" + x.rir : "") + (x.side ? " " + x.side : "");
 // Unilateral (one side at a time, weight/reps per side) and bilateral work have separate histories.
 function historyFor(id, excludeSession, uni) {
   return state.sessions.filter(s => s.done && s.id !== excludeSession).map(s => {
     const e = s.entries.find(x => x.ex === id && !!x.uni === !!uni); if (!e) return null;
-    const sets = e.sets.filter(x => e1rm(x) != null); if (!sets.length) return null;
+    const sets = expand(e); if (!sets.length) return null;
     let best = sets[0]; for (const x of sets) if (e1rm(x) > e1rm(best)) best = x;
-    return { date: s.date, sets, best, e1: e1rm(best) };
+    return { date: s.date, sets, n: setCount(e), best, e1: e1rm(best) };
   }).filter(Boolean).sort((a, b) => a.date - b.date);
 }
 function status(hist) {
@@ -157,7 +169,7 @@ function viewToday(app) {
     h("div", { class: "row" },
       h("button", { class: "grow", onclick: () => { if (confirm("Discard this workout?")) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Discard"),
       h("button", { class: "grow", onclick: () => {
-        s.entries.forEach(e => e.sets = e.sets.filter(x => e1rm(x) != null));
+        s.entries.forEach(e => e.sets = e.sets.filter(x => e1rm(x) != null || (e.uni && e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null)));
         s.entries = s.entries.filter(e => e.sets.length);
         s.done = true; s.endedAt = s.date > Date.now() - 3 * 36e5 ? Date.now() : s.date; save(); tab = "history"; render();
       } }, "Finish workout")));
@@ -168,10 +180,11 @@ function entryCard(s, en, i) {
   const prev = historyFor(en.ex, s.id, en.uni).slice(-1)[0];
   const grid = h("div", { class: "sets" }, h("div", { class: "hd" }, "#"), h("div", { class: "hd" }, state.unit), h("div", { class: "hd" }, "reps"), h("div", { class: "hd" }, "RIR"), h("div"));
   en.sets.forEach((set, j) => {
-    const mk = (f, mode, ph) => h("input", { type: "text", inputmode: mode, value: set[f] ?? "", placeholder: ph, enterkeyhint: "next",
+    const mk = (f, mode) => h("input", { type: "text", inputmode: mode, value: set[f] ?? "", enterkeyhint: "next",
       oninput: ev => { set[f] = ev.target.value; save(); } });
-    grid.append(h("div", { class: "n" }, String(j + 1)), mk("w", "decimal", ""), mk("r", "numeric", ""), mk("rir", "numeric", ""),
+    grid.append(h("div", { class: "n" }, en.uni ? (j + 1) + " L" : String(j + 1)), mk("w", "decimal"), mk("r", "numeric"), mk("rir", "numeric"),
       h("button", { class: "ghost small", "aria-label": "Remove set", onclick: () => { en.sets.splice(j, 1); save(); render(); } }, "✕"));
+    if (en.uni) grid.append(h("div", { class: "n" }, "R"), mk("rw", "decimal"), mk("rr", "numeric"), mk("rrir", "numeric"), h("div"));
   });
   return h("div", { class: "card" },
     h("div", { class: "row" },
@@ -180,12 +193,15 @@ function entryCard(s, en, i) {
       h("button", { class: "small ghost", "aria-label": "Remove exercise", onclick: () => { if (!en.sets.length || confirm("Remove this exercise and its sets?")) { s.entries.splice(i, 1); save(); render(); } } }, "✕")),
     NO_UNI.has(en.ex) ? null : h("div", { class: "row", style: "margin-top:8px" },
       ["Both sides", "One side"].map((l, k) => h("button", { class: "small grow" + (!!en.uni === (k === 1) ? " primary" : ""), onclick: () => { en.uni = k === 1; save(); render(); } }, l))),
-    prev ? h("div", { class: "last" }, "Last (" + fmtDate(prev.date) + "): " + prev.sets.map(x => `${x.w}×${x.r}` + (x.rir !== "" && x.rir != null ? "@" + x.rir : "")).join(", ")) : h("div", { class: "last" }, "No previous sets"),
+    prev ? h("div", { class: "last" }, "Last (" + fmtDate(prev.date) + "): " + prev.sets.map(fmtSet).join(", ")) : h("div", { class: "last" }, "No previous sets"),
     grid,
     h("div", { style: "height:8px" }),
     h("button", { class: "small", onclick: () => {
-      const l = en.sets[en.sets.length - 1] || (prev && prev.sets[prev.sets.length - 1]) || {};
-      en.sets.push({ w: l.w ?? "", r: l.r ?? "", rir: l.rir ?? "" }); save(); render();
+      const l = en.sets[en.sets.length - 1] || {};
+      const base = { w: l.w ?? "", r: l.r ?? "", rir: l.rir ?? "" };
+      if (!en.sets.length && prev) { const pl = prev.sets.filter(x => x.side !== "R").slice(-1)[0] || {}, pr = prev.sets.filter(x => x.side === "R").slice(-1)[0] || pl; Object.assign(base, { w: pl.w ?? "", r: pl.r ?? "", rir: pl.rir ?? "" }); if (en.uni) Object.assign(base, { rw: pr.w ?? "", rr: pr.r ?? "", rrir: pr.rir ?? "" }); }
+      else if (en.uni) Object.assign(base, { rw: l.rw ?? "", rr: l.rr ?? "", rrir: l.rrir ?? "" });
+      en.sets.push(base); save(); render();
     } }, "+ Add set"));
 }
 
@@ -229,7 +245,7 @@ function viewProgress(app) {
       h("div", { class: "dim", style: "margin-top:6px" }, "Based on estimated 1RM of your best set each session (weight × (1 + (reps + RIR) / 30)). Rep ranges above about 10 make this less accurate.")),
     h("div", { class: "card" }, chart(hist)),
     h("div", { class: "card" }, h("table", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Best set"), h("th", {}, "Est. 1RM"), h("th", {}, "Sets")),
-      hist.slice().reverse().map(x => h("tr", {}, h("td", {}, fmtDate(x.date)), h("td", {}, `${x.best.w} × ${x.best.r}` + (x.best.rir ? " @" + x.best.rir : "")), h("td", {}, x.e1.toFixed(1)), h("td", {}, String(x.sets.length)))))));
+      hist.slice().reverse().map(x => h("tr", {}, h("td", {}, fmtDate(x.date)), h("td", {}, `${x.best.w} × ${x.best.r}` + (x.best.rir ? " @" + x.best.rir : "") + (x.best.side ? " " + x.best.side : "")), h("td", {}, x.e1.toFixed(1)), h("td", {}, String(x.n)))))));
 }
 
 function chart(hist) {
@@ -247,7 +263,7 @@ function chart(hist) {
   hist.forEach((x, i) => {
     mk("circle", { cx: X(i), cy: Y(x.e1), r: 4, fill: "#ff4d4d" });
     if (n <= 10 || i === n - 1 || i % step === 0) {
-      mk("text", { x: X(i), y: Y(x.e1) - 9, "text-anchor": "middle", fill: "#eef1f5", "font-size": 11 }, `${x.best.w}×${x.best.r}`);
+      mk("text", { x: X(i), y: Y(x.e1) - 9, "text-anchor": "middle", fill: "#eef1f5", "font-size": 11 }, `${x.best.w}×${x.best.r}` + (x.best.side || ""));
       mk("text", { x: X(i), y: H - B + 16, "text-anchor": "middle", fill: "#8d97a5", "font-size": 11 }, lbl(x.date));
     }
   });
@@ -265,7 +281,7 @@ function muscleLoad() {
   for (const s of state.sessions) {
     const t = s.done ? (s.endedAt || s.date) : now, rem = Math.max(0, 1 - (now - t) / 36e5 / W);
     for (const en of s.entries) {
-      const ex = exById(en.ex), n = en.sets.filter(x => e1rm(x) != null).length; if (!n) continue;
+      const ex = exById(en.ex), n = setCount(en); if (!n) continue;
       for (const [list, w] of [[ex.primary || [], 1], [ex.secondary || [], state.secW]]) for (const m of list) {
         const o = out[m]; if (!o || w <= 0) continue;
         o.v += n * w * rem; if (rem > 0) o.sets += n * w; if (o.last == null || t > o.last) o.last = t;
@@ -328,7 +344,7 @@ function viewHistory(app) {
         s.done = false; save(); tab = "today"; render();
       } }, "Edit"),
       h("button", { class: "small ghost", onclick: () => { if (confirm("Delete this workout permanently?")) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Delete")),
-    s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name + (e.uni ? " (one side)" : "")), ": " + e.sets.map(x => `${x.w}×${x.r}` + (x.rir ? "@" + x.rir : "")).join(", ")))));
+    s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name + (e.uni ? " (one side)" : "")), ": " + expand(e).map(fmtSet).join(", ")))));
 }
 
 function download(name, text, type) {
@@ -355,9 +371,9 @@ function viewSettings(app) {
 }
 function exportCsv() {
   const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const rows = [["date", "exercise", "group", "set", "weight_" + state.unit, "reps", "rir", "per_side"]];
-  state.sessions.filter(s => s.done).sort((a, b) => a.date - b.date).forEach(s => s.entries.forEach(e => e.sets.forEach((x, i) =>
-    rows.push([new Date(s.date).toISOString().slice(0, 10), exById(e.ex).name, exById(e.ex).group, i + 1, x.w, x.r, x.rir, e.uni ? "yes" : "no"]))));
+  const rows = [["date", "exercise", "group", "set", "weight_" + state.unit, "reps", "rir", "side"]];
+  state.sessions.filter(s => s.done).sort((a, b) => a.date - b.date).forEach(s => s.entries.forEach(e => (e.uni ? e.sets.flatMap((x, i) => [[i + 1, x.w, x.r, x.rir, "L"], [i + 1, x.rw, x.rr, x.rrir, "R"]]) : e.sets.map((x, i) => [i + 1, x.w, x.r, x.rir, ""]))
+    .filter(r => r[1] !== "" && r[1] != null || r[2] !== "" && r[2] != null).forEach(r => rows.push([new Date(s.date).toISOString().slice(0, 10), exById(e.ex).name, exById(e.ex).group, ...r]))));
   download("workout-log.csv", rows.map(r => r.map(q).join(",")).join("\n"), "text/csv");
 }
 function h2import() {
