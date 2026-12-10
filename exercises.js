@@ -36,7 +36,7 @@ const LIBRARY = [
   ex("cable-curl", "Biceps", "Cable curl", ["biceps"], ["forearm"]),
   ex("hammer-curl", "Biceps", "Hammer curl", ["biceps"], ["forearm"], "more brachialis"),
   ex("reverse-curl", "Biceps", "Reverse curl", ["biceps"], ["forearm"], "more brachioradialis"),
-  ex("forearm-supination", "Biceps", "Forearm supination", ["forearm"]),
+  ex("forearm-supination", "Biceps", "Forearm supination", ["forearm-extensors"]),
   // GLUTES
   ex("abduction", "Glutes", "Abduction", ["glutes"]),
   ex("hip-thrust-machine", "Glutes", "Machine hip thrust", ["glutes"], ["hamstrings"]),
@@ -74,7 +74,7 @@ const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Lats", "Upper b
 const LEGACY = {
   triceps: ["triceps-long", "triceps-lateral", "triceps-medial"], biceps: ["biceps-long", "biceps-short"],
   quads: ["quad-rf", "quad-vl", "quad-vm", "quad-vi"], hamstrings: ["ham-sm", "ham-bflh", "ham-bfsh"],
-  glutes: ["glute-max"], calves: ["calf-gastroc", "calf-soleus"],
+  forearm: ["forearm-flexors"], glutes: ["glute-max"], calves: ["calf-gastroc", "calf-soleus"],
 };
 const BIAS = {
   "dips": [["triceps-lateral", "triceps-medial"], ["triceps-long", "chest-sternocostal", "delt-front"]],
@@ -84,8 +84,8 @@ const BIAS = {
   "machine-preacher": [["biceps-long", "biceps-short"], ["brachialis"]],
   "cable-curl": [["biceps-long", "biceps-short"], ["brachialis"]],
   "hammer-curl": [["brachialis", "brachioradialis"], ["biceps-long", "biceps-short"]],
-  "reverse-curl": [["brachioradialis"], ["brachialis", "forearm"]],
-  "forearm-supination": [["biceps-long", "biceps-short"], ["forearm"]],
+  "reverse-curl": [["brachioradialis"], ["brachialis", "forearm-extensors"]],
+  "forearm-supination": [["biceps-long", "biceps-short"], ["forearm-extensors", "forearm-flexors"]],
   "abduction": [["glute-med"], ["glute-max"]],
   "hip-thrust-machine": [["glute-max"], ["glute-med"]],
   "leg-press": [["quad-vl", "quad-vm", "quad-vi"], ["quad-rf", "glute-max"]],
