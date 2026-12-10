@@ -50,3 +50,10 @@ create policy "own delete" on public.bests for delete to authenticated using (us
 create policy "read all" on public.events for select using (true);
 create policy "own insert" on public.events for insert to authenticated with check (user_id = auth.uid());
 create policy "own delete" on public.events for delete to authenticated using (user_id = auth.uid());
+
+-- Workout Log community, step 2: let the app read and write the tables (security rules still apply).
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.bests, public.events to anon, authenticated;
+grant insert, update, delete on public.profiles, public.bests to authenticated;
+grant insert, delete on public.events to authenticated;
+grant usage on all sequences in schema public to authenticated;

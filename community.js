@@ -2,8 +2,8 @@
 // Only this is shared: name, optional small photo, best estimated 1RM per library exercise, PR events, streak.
 // Full workout history never leaves the phone.
 "use strict";
-const SB_URL = "";   // Supabase Project URL, e.g. https://xxxx.supabase.co
-const SB_KEY = "";   // Supabase anon / publishable key (public by design; safe in this repo)
+const SB_URL = "https://scarswcrtvcuyjegsjnb.supabase.co";   // Supabase Project URL
+const SB_KEY = "sb_publishable_JqAuoCx62U5H57aNsjyBTw_RxQkIIrN";   // publishable key: public by design, safe in this repo
 const CKEY = "workoutlog.community";
 const LB = 2.20462;
 
