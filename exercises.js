@@ -85,7 +85,7 @@ const BIAS = {
   "cable-curl": [["biceps-long", "biceps-short"], ["brachialis"]],
   "hammer-curl": [["brachialis", "brachioradialis"], ["biceps-long", "biceps-short"]],
   "reverse-curl": [["brachioradialis"], ["brachialis", "forearm"]],
-  "forearm-supination": [["forearm"], ["biceps-short", "biceps-long"]],
+  "forearm-supination": [["biceps-long", "biceps-short"], ["forearm"]],
   "abduction": [["glute-med"], ["glute-max"]],
   "hip-thrust-machine": [["glute-max"], ["glute-med"]],
   "leg-press": [["quad-vl", "quad-vm", "quad-vi"], ["quad-rf", "glute-max"]],
