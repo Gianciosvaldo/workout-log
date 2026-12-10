@@ -9,8 +9,8 @@ const LIBRARY = [
   ex("pec-fly-machine", "Chest", "Plate loaded fly machine", ["chest-sternocostal"], ["chest-clavicular", "delt-front"]),
   ex("chest-press-machine", "Chest", "Machine chest press (converging)", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"]),
   ex("tp-3", "Chest", "Total Press, setting 3 (parallel to floor)", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"], TP),
-  ex("db-incline", "Chest", "Incline dumbbell press", ["chest-clavicular"], ["chest-sternocostal", "delt-front", "triceps"]),
-  ex("smith-incline", "Chest", "Smith machine incline press", ["chest-clavicular"], ["chest-sternocostal", "delt-front", "triceps"]),
+  ex("db-incline", "Chest", "Dumbbell chest press (adjustable incline)", ["chest-clavicular"], ["chest-sternocostal", "delt-front", "triceps"]),
+  ex("smith-incline", "Chest", "Smith machine chest press (adjustable incline)", ["chest-clavicular"], ["chest-sternocostal", "delt-front", "triceps"]),
   ex("tp-2", "Chest", "Total Press, setting 2 (40° incline)", ["chest-clavicular"], ["chest-sternocostal", "delt-front", "triceps"], TP),
   // SHOULDERS
   ex("db-shoulder-press", "Shoulders", "Dumbbell shoulder press", ["delt-front"], ["delt-side", "triceps"]),
@@ -67,7 +67,44 @@ const LIBRARY = [
   ex("calf-seated", "Calves", "Seated calf raise", ["calves"]),
   ex("calf-standing", "Calves", "Standing calf raise", ["calves"]),
 ];
-const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Lats", "Upper back", "Abs", "Quads", "Hamstrings", "Glutes", "Calves"];
+const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls", "Rows", "Abs", "Quads", "Hamstrings", "Glutes", "Calves", "Deadlifts"];
+
+// ---- additions ----
+LIBRARY.push(
+  ex("cable-fly-high-low", "Chest", "Cable chest fly, high to low", ["chest-sternocostal"], ["delt-front"]),
+  ex("cable-fly-mid", "Chest", "Cable chest fly, mid", ["chest-sternocostal"], ["chest-clavicular", "delt-front"]),
+  ex("cable-fly-low-high", "Chest", "Cable chest fly, low to high", ["chest-clavicular"], ["chest-sternocostal", "delt-front"]),
+  ex("db-kickback", "Triceps", "Dumbbell kickback", ["triceps-lateral", "triceps-medial"], ["triceps-long", "delt-rear"]),
+  ex("crunch", "Abs", "Crunches", ["abs-upper"], ["abs-lower", "obliques"]),
+  ex("leg-raise", "Abs", "Leg raises", ["abs-lower"], ["abs-upper"]),
+  ex("russian-twist", "Abs", "Russian twists", ["obliques"], ["abs-upper", "abs-lower"]),
+  Object.assign(ex("bulgarian", "Quads", "Bulgarian split squat", ["quad-vl", "quad-vm", "quad-vi", "glute-max"], ["quad-rf", "adductors", "glute-med", "ham-sm"]), { uniDefault: true }),
+  ex("bb-sldl", "Hamstrings", "Barbell SLDL", ["ham-sm", "ham-bflh"], ["glute-max", "erectors", "adductors"]),
+  ex("bb-rdl", "Hamstrings", "Barbell RDL", ["glute-max", "ham-sm", "ham-bflh"], ["erectors", "adductors"]),
+  ex("deadlift", "Deadlifts", "Deadlift", ["glute-max", "ham-sm", "ham-bflh", "erectors"], ["quad-vl", "quad-vm", "quad-vi", "quad-rf", "adductors", "lats", "traps-upper", "traps-mid", "forearm-flexors"]),
+  ex("sumo-deadlift", "Deadlifts", "Sumo deadlift", ["glute-max", "adductors", "quad-vl", "quad-vm", "quad-vi"], ["ham-sm", "ham-bflh", "erectors", "quad-rf", "lats", "traps-upper", "traps-mid", "forearm-flexors"]),
+  ex("tibialis-raise", "Calves", "Tibialis raise", ["tibialis"]),
+);
+// Exercises with an adjustable bench angle: muscle credit follows the chosen angle (degrees).
+const ANGLE_OPTIONS = [0, 15, 30, 45, 60], ANGLE_DEFAULT = 30;
+const CHEST_PRESS_TRI = ["triceps-long", "triceps-lateral", "triceps-medial"];
+function chestAngle(a) {
+  if (a <= 15) return [["chest-sternocostal"], ["chest-clavicular", "delt-front", ...CHEST_PRESS_TRI]];
+  if (a <= 35) return [["chest-clavicular", "chest-sternocostal"], ["delt-front", ...CHEST_PRESS_TRI]];
+  if (a <= 50) return [["chest-clavicular"], ["chest-sternocostal", "delt-front", ...CHEST_PRESS_TRI]];
+  return [["chest-clavicular", "delt-front"], ["chest-sternocostal", ...CHEST_PRESS_TRI]];
+}
+const ANGLE_RULES = { "db-incline": chestAngle, "smith-incline": chestAngle };
+// Vertical pulls (pulldowns, then pull-ups) are grouped together; rows are separate.
+const GROUP_OVERRIDE = {
+  "wide-pulldown": "Vertical pulls", "pulldown-sagittal": "Vertical pulls", "underhand-pulldown": "Vertical pulls",
+  "pullups-frontal": "Vertical pulls", "pullups-neutral": "Vertical pulls", "chinups": "Vertical pulls",
+  "high-row-sagittal": "Rows", "row-sagittal": "Rows", "tbar-row": "Rows", "upper-back-row": "Rows",
+};
+const GROUP_RANK = ["wide-pulldown", "pulldown-sagittal", "underhand-pulldown", "pullups-frontal", "pullups-neutral", "chinups", "high-row-sagittal", "row-sagittal", "tbar-row", "upper-back-row"];
+LIBRARY.forEach(e => { if (GROUP_OVERRIDE[e.id]) e.group = GROUP_OVERRIDE[e.id]; });
+const ranked = LIBRARY.filter(e => GROUP_RANK.includes(e.id)).sort((a, b) => GROUP_RANK.indexOf(a.id) - GROUP_RANK.indexOf(b.id));
+{ let k = 0; for (let i = 0; i < LIBRARY.length; i++) if (GROUP_RANK.includes(LIBRARY[i].id)) LIBRARY[i] = ranked[k++]; }
 
 // ---- muscle heads / regions ----
 // Older broad groups expand into their heads; then specific exercises get a more precise bias.
@@ -75,9 +112,24 @@ const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Lats", "Upper b
 const LEGACY = {
   triceps: ["triceps-long", "triceps-lateral", "triceps-medial"], biceps: ["biceps-long", "biceps-short"],
   quads: ["quad-rf", "quad-vl", "quad-vm", "quad-vi"], hamstrings: ["ham-sm", "ham-bflh", "ham-bfsh"],
-  forearm: ["forearm-flexors"], glutes: ["glute-max"], calves: ["calf-gastroc", "calf-soleus"],
+  glutes: ["glute-max"], calves: ["calf-gastroc", "calf-soleus"],
+  "upper-back": ["rhomboids", "traps-mid"], abs: ["abs-upper", "abs-lower"],
+  forearm: ["wrist-flexor-radial", "wrist-flexor-ulnar"], "forearm-flexors": ["wrist-flexor-radial", "wrist-flexor-ulnar"],
+  "forearm-extensors": ["ext-carpi-radialis", "ext-digitorum", "ext-carpi-ulnaris"],
 };
 const BIAS = {
+  "reverse-fly": [["delt-rear"], ["rhomboids", "traps-mid", "infra-teres-minor"]],
+  "wide-pulldown": [["lats"], ["biceps-long", "biceps-short", "teres-major", "traps-lower"]],
+  "pulldown-sagittal": [["lats"], ["biceps-long", "biceps-short", "teres-major", "traps-lower"]],
+  "underhand-pulldown": [["lats"], ["biceps-long", "biceps-short", "teres-major", "traps-lower"]],
+  "pullups-frontal": [["lats"], ["biceps-long", "biceps-short", "teres-major", "traps-lower"]],
+  "pullups-neutral": [["lats"], ["biceps-long", "biceps-short", "teres-major", "traps-lower"]],
+  "chinups": [["lats"], ["biceps-long", "biceps-short", "teres-major", "traps-lower"]],
+  "high-row-sagittal": [["lats"], ["teres-major", "rhomboids", "traps-mid", "delt-rear", "biceps-long", "biceps-short"]],
+  "row-sagittal": [["lats"], ["teres-major", "rhomboids", "traps-mid", "delt-rear", "biceps-long", "biceps-short"]],
+  "tbar-row": [["rhomboids", "traps-mid", "lats"], ["traps-lower", "teres-major", "delt-rear", "biceps-long", "biceps-short", "erectors"]],
+  "upper-back-row": [["rhomboids", "traps-mid", "delt-rear"], ["infra-teres-minor", "traps-lower", "lats", "biceps-long", "biceps-short"]],
+  "cable-crunch": [["abs-upper", "abs-lower"], ["obliques"]],
   "dips": [["triceps-lateral", "triceps-medial"], ["triceps-long", "chest-sternocostal", "delt-front"]],
   "french-press-machine": [["triceps-long", "triceps-lateral"], ["triceps-medial"]],
   "oh-ext": [["triceps-long"], ["triceps-lateral", "triceps-medial"]],
@@ -100,6 +152,6 @@ for (const e of LIBRARY) {
   const grow = l => [...new Set(l.flatMap(m => LEGACY[m] || [m]))];
   e.primary = grow(e.primary); e.secondary = grow(e.secondary);
   const b = e.id.startsWith("cable-ext-") ? [["triceps-lateral", "triceps-medial"], ["triceps-long"]] : BIAS[e.id];
-  if (b) { e.primary = b[0]; e.secondary = b[1]; }
+  if (b) { e.primary = grow(b[0]); e.secondary = grow(b[1]); }
   e.secondary = e.secondary.filter(m => !e.primary.includes(m));
 }

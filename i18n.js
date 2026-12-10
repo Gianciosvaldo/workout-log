@@ -1,0 +1,116 @@
+// Italian translation. English text in the app is translated at display time by exact match (plus a few patterns),
+// so stored data stays language independent. Exercise and muscle names below are my translations; review them.
+const IT = {
+  // navigation and workout
+  "Workout": "Allenamento", "Body": "Corpo", "Progress": "Progressi", "History": "Storico", "Settings": "Impostazioni",
+  "No workout in progress.": "Nessun allenamento in corso.",
+  "Date and time (change it to log a past workout)": "Data e ora (cambiala per registrare un allenamento passato)",
+  "Start workout": "Inizia allenamento", "Date and time of this workout": "Data e ora di questo allenamento",
+  "Changing this moves the whole workout. To log a different day, tap Finish workout first, then Start workout.": "Cambiarla sposta l'intero allenamento. Per registrare un altro giorno, tocca prima Termina allenamento, poi Inizia allenamento.",
+  "+ Add exercise": "+ Aggiungi esercizio", "Discard": "Scarta", "Finish workout": "Termina allenamento",
+  "Session notes (general thoughts)": "Note sulla sessione (considerazioni generali)", "Session notes": "Note sulla sessione",
+  "How did the session go?": "Com'è andata la sessione?", "Swap": "Cambia", "Both sides": "Entrambi i lati", "One side": "Un lato",
+  "Bench incline": "Inclinazione panca", "Flat": "Piana", "No previous sets": "Nessuna serie precedente", "+ Add set": "+ Aggiungi serie",
+  "Notes": "Note", "Notes for this exercise (setup, how it felt…)": "Note per questo esercizio (regolazioni, sensazioni…)",
+  "reps": "rip", "Search exercises": "Cerca esercizi", "Close": "Chiudi", "+ New exercise": "+ Nuovo esercizio", "No match.": "Nessun risultato.", "Other": "Altro",
+  // progress
+  "Finish a workout to see progress here.": "Termina un allenamento per vedere i progressi qui.", "Progressing": "In progresso", "Not enough data": "Dati insufficienti",
+  "Based on estimated 1RM of your best set each session (weight × (1 + (reps + RIR) / 30)). Rep ranges above about 10 make this less accurate.": "Basato sull'1RM stimato della tua serie migliore di ogni sessione (peso × (1 + (rip + RIR) / 30)). Sopra circa 10 ripetizioni la stima è meno accurata.",
+  "Date": "Data", "Best set": "Serie migliore", "Est. 1RM": "1RM stimato", "Sets": "Serie", "Need 2+ sessions for a chart": "Servono almeno 2 sessioni per il grafico",
+  // history
+  "No finished workouts yet.": "Nessun allenamento completato.", "Delete": "Elimina", "Edit": "Modifica",
+  // settings
+  "Language": "Lingua", "Unit": "Unità", "Stall after N sessions without a new best": "Stallo dopo N sessioni senza un nuovo record",
+  "Body diagram: recovery window (hours)": "Schema corporeo: finestra di recupero (ore)", "Credit for secondary muscles (0 to 1)": "Credito per i muscoli secondari (da 0 a 1)",
+  "Backup": "Backup", "Your data lives only in this browser. Clearing Safari data or deleting the app erases it. Export a backup regularly.": "I tuoi dati sono salvati solo in questo browser. Cancellare i dati di Safari o eliminare l'app li cancella. Esporta un backup regolarmente.",
+  "Export backup": "Esporta backup", "Export CSV": "Esporta CSV", "Restore from backup": "Ripristina da backup",
+  // body
+  "rested": "riposato", "some": "un po'", "heavy": "molto", "FRONT": "DAVANTI", "BACK": "DIETRO",
+  "Edit muscles for an exercise": "Modifica i muscoli di un esercizio",
+  "Which muscles each exercise credits is my approximation from general research and is debated. You can change it per exercise.": "I muscoli accreditati a ogni esercizio sono un'approssimazione basata sulla ricerca generale e sono discutibili. Puoi cambiarli per ogni esercizio.",
+  "Muscle": "Muscolo", "Last trained": "Ultimo allenamento", "Weighted sets in window": "Serie ponderate nella finestra", "never": "mai",
+  "none": "nessuno", "primary": "primario", "secondary": "secondario", "Save": "Salva", "Reset to default": "Ripristina predefinito", "Cancel": "Annulla",
+  // alerts, confirms, prompts
+  "Could not save! Storage may be full or blocked. Export a backup now.": "Impossibile salvare! Lo spazio potrebbe essere pieno o bloccato. Esporta subito un backup.",
+  "Pick a date and time that is not in the future.": "Scegli una data e un'ora non future.", "Finish or discard the workout in progress first.": "Prima termina o scarta l'allenamento in corso.",
+  "Discard this workout?": "Scartare questo allenamento?", "Remove this exercise and its sets?": "Rimuovere questo esercizio e le sue serie?",
+  "New exercise name": "Nome del nuovo esercizio", "Delete this workout permanently?": "Eliminare definitivamente questo allenamento?",
+  "Replace ALL current data with this backup?": "Sostituire TUTTI i dati attuali con questo backup?", "That file is not a valid backup.": "Questo file non è un backup valido.",
+  "Muscle group (e.g. Chest, Lats, Quads)": "Gruppo muscolare (es. Petto, Dorsali, Quadricipiti)",
+  "Move this whole workout to the new date?": "Spostare l'intero allenamento alla nuova data?",
+  "To log a different day instead, press Cancel, tap Finish workout, then Start workout.": "Per registrare invece un altro giorno, premi Annulla, tocca Termina allenamento, poi Inizia allenamento.",
+  // groups
+  "Chest": "Petto", "Shoulders": "Spalle", "Triceps": "Tricipiti", "Biceps": "Bicipiti", "Vertical pulls": "Trazioni verticali", "Rows": "Rematori", "Abs": "Addominali",
+  "Quads": "Quadricipiti", "Hamstrings": "Femorali", "Glutes": "Glutei", "Calves": "Polpacci", "Deadlifts": "Stacchi",
+  // muscles
+  "Chest, upper (clavicular)": "Petto alto (clavicolare)", "Chest, mid/lower (sternocostal)": "Petto medio/basso (sternocostale)", "Front delts": "Deltoidi anteriori", "Side delts": "Deltoidi laterali", "Rear delts": "Deltoidi posteriori",
+  "Triceps, long head": "Tricipite, capo lungo", "Triceps, lateral head": "Tricipite, capo laterale", "Triceps, medial head": "Tricipite, capo mediale",
+  "Biceps, long head": "Bicipite, capo lungo", "Biceps, short head": "Bicipite, capo breve", "Brachialis": "Brachiale", "Brachioradialis": "Brachioradiale", "Pronator teres": "Pronatore rotondo",
+  "Wrist flexors, radial (FCR)": "Flessori del polso, radiale (FCR)", "Wrist/finger flexors, ulnar (FCU)": "Flessori polso/dita, ulnare (FCU)",
+  "Wrist extensors, radial (ECRL/ECRB)": "Estensori del polso, radiali (ECRL/ECRB)", "Finger extensors (digitorum)": "Estensore comune delle dita", "Wrist extensor, ulnar (ECU)": "Estensore ulnare del carpo (ECU)",
+  "Lats": "Gran dorsale", "Traps, upper": "Trapezio superiore", "Traps, mid": "Trapezio medio", "Traps, lower": "Trapezio inferiore", "Rhomboids": "Romboidi", "Teres major": "Grande rotondo",
+  "Infraspinatus / teres minor": "Infraspinato / piccolo rotondo", "Erectors (lower back)": "Erettori spinali (lombari)", "Abs, upper": "Addominali alti", "Abs, lower": "Addominali bassi", "Obliques": "Obliqui",
+  "Quads, rectus femoris": "Quadricipiti, retto femorale", "Quads, vastus lateralis": "Quadricipiti, vasto laterale", "Quads, vastus medialis": "Quadricipiti, vasto mediale", "Quads, vastus intermedius": "Quadricipiti, vasto intermedio",
+  "Adductors": "Adduttori", "Hamstrings, semitendinosus/membranosus": "Femorali, semitendinoso/semimembranoso", "Hamstrings, biceps femoris long head": "Femorali, bicipite femorale capo lungo",
+  "Hamstrings, biceps femoris short head": "Femorali, bicipite femorale capo breve", "Glute max": "Grande gluteo", "Glute med/min": "Medio/piccolo gluteo",
+  "Calves, gastrocnemius": "Polpacci, gastrocnemio", "Calves, soleus": "Polpacci, soleo", "Tibialis anterior": "Tibiale anteriore",
+  // exercises
+  "Barbell flat bench press": "Panca piana con bilanciere", "Plate loaded fly machine": "Pectoral machine a dischi", "Machine chest press (converging)": "Chest press machine (convergente)",
+  "Total Press, setting 3 (parallel to floor)": "Total Press, posizione 3 (parallela al pavimento)", "Dumbbell chest press (adjustable incline)": "Panca con manubri (inclinazione regolabile)",
+  "Smith machine chest press (adjustable incline)": "Panca al multipower (inclinazione regolabile)", "Total Press, setting 2 (40° incline)": "Total Press, posizione 2 (inclinazione 40°)",
+  "Cable chest fly, high to low": "Croci ai cavi, dall'alto verso il basso", "Cable chest fly, mid": "Croci ai cavi, a metà altezza", "Cable chest fly, low to high": "Croci ai cavi, dal basso verso l'alto",
+  "Dumbbell shoulder press": "Lento avanti con manubri", "Smith machine shoulder press": "Lento avanti al multipower", "Total Press, setting 1 (upright)": "Total Press, posizione 1 (verticale)",
+  "Cable lateral raise, standard handle": "Alzate laterali ai cavi, maniglia standard", "Cable lateral raise, cuffed at wrist": "Alzate laterali ai cavi, cavigliera al polso",
+  "Cable lateral raise, cuffed at elbow": "Alzate laterali ai cavi, cavigliera al gomito", "Dumbbell lateral raise": "Alzate laterali con manubri", "Machine lateral raise": "Alzate laterali alla macchina", "Reverse fly": "Croci inverse",
+  "Weighted dips": "Dip zavorrati", "French press machine": "French press alla macchina", "Overhead extension": "Estensioni sopra la testa", "Dumbbell kickback": "Kickback con manubrio",
+  "Cable extension (arm to side), pronated grip, standard handle": "Estensioni ai cavi (braccio lungo il fianco), presa prona, maniglia standard",
+  "Cable extension (arm to side), pronated grip, wrist cuff": "Estensioni ai cavi (braccio lungo il fianco), presa prona, cavigliera al polso",
+  "Cable extension (arm to side), neutral grip, standard handle": "Estensioni ai cavi (braccio lungo il fianco), presa neutra, maniglia standard",
+  "Cable extension (arm to side), neutral grip, wrist cuff": "Estensioni ai cavi (braccio lungo il fianco), presa neutra, cavigliera al polso",
+  "Cable extension (arm to side), supinated grip, standard handle": "Estensioni ai cavi (braccio lungo il fianco), presa supina, maniglia standard",
+  "Cable extension (arm to side), supinated grip, wrist cuff": "Estensioni ai cavi (braccio lungo il fianco), presa supina, cavigliera al polso",
+  "Dumbbell preacher curl": "Curl alla panca Scott con manubrio", "Machine preacher curl": "Curl alla macchina Scott", "Cable curl": "Curl ai cavi", "Hammer curl": "Curl a martello", "Reverse curl": "Curl inverso", "Forearm supination": "Supinazione dell'avambraccio",
+  "Abduction": "Abduzioni", "Machine hip thrust": "Hip thrust alla macchina",
+  "Wide grip frontal plane pulldown": "Lat machine presa larga (piano frontale)", "Frontal plane pull ups (weighted)": "Trazioni sul piano frontale (zavorrate)", "Sagittal plane pulldown": "Lat machine sul piano sagittale",
+  "Underhand lat pulldown": "Lat machine presa supina", "Neutral grip / sagittal plane pull ups (weighted)": "Trazioni presa neutra / piano sagittale (zavorrate)", "Chin ups": "Trazioni presa supina",
+  "Sagittal plane high row": "Pulley alto sul piano sagittale", "Sagittal plane row": "Rematore sul piano sagittale", "T bar row": "Rematore con T-bar", "Upper back row (transverse plane)": "Rematore per la parte alta della schiena (piano trasversale)",
+  "Cable crunches": "Crunch ai cavi", "Crunches": "Crunch", "Leg raises": "Sollevamenti gambe", "Russian twists": "Russian twist",
+  "Leg press": "Leg press", "Quad extension": "Leg extension", "Adduction": "Adduzioni", "Bulgarian split squat": "Affondo bulgaro",
+  "Ham curl, seated": "Leg curl da seduto", "Ham curl, standing": "Leg curl in piedi", "Smith machine SLDL": "Stacco a gambe tese al multipower", "45 degree back extension": "Estensioni lombari a 45°",
+  "Barbell SLDL": "Stacco a gambe tese con bilanciere", "Barbell RDL": "Stacco rumeno con bilanciere",
+  "Seated calf raise": "Calf raise da seduto", "Standing calf raise": "Calf raise in piedi", "Tibialis raise": "Sollevamenti tibiale", "Deadlift": "Stacco da terra", "Sumo deadlift": "Stacco sumo",
+};
+const IT_RULES = [
+  [/^Last workout: (.*), (\d+) exercises\.$/, (m, d, n) => `Ultimo allenamento: ${d}, ${n} ${n === "1" ? "esercizio" : "esercizi"}.`],
+  [/^Last \((.*)\): (.*)$/, (m, d, r) => `Ultimo (${d}): ${r}`],
+  [/^Stalled \((\d+) sessions\)$/, (m, n) => `In stallo (${n} sessioni)`],
+  [/^est\. 1RM (\d+)$/, (m, n) => `1RM stim. ${n}`],
+  [/^App version: (.*)$/, (m, v) => `Versione app: ${v}`],
+  [/^(\d+) h ago$/, (m, n) => `${n} h fa`], [/^(\d+) d ago$/, (m, n) => `${n} g fa`],
+  [/^Each set adds to its muscles \(secondary muscles count ([\d.]+)\) and fades to white over (\d+) hours\. White means not trained in that window, so ready again\. These credits are estimates\.$/,
+    (m, a, b) => `Ogni serie si somma ai suoi muscoli (i muscoli secondari contano ${a}) e sfuma verso il bianco in ${b} ore. Bianco significa non allenato in quella finestra, quindi di nuovo pronto. Questi crediti sono stime.`],
+  [/^(.*) · one side at a time$/, (m, g) => `${trText(g)} · un lato alla volta`],
+  [/^(.*?) \(one side\)( \d+°)?$/, (m, n, a) => `${trText(n)} (un lato)${a || ""}`],
+  [/^(.*) (\d+°)$/, (m, n, a) => IT[n] ? `${IT[n]} ${a}` : m],
+];
+function trText(s) {
+  if (IT[s]) return IT[s];
+  for (const [re, f] of IT_RULES) { const m = s.match(re); if (m) return f(...m); }
+  return s;
+}
+function T(s) { return typeof state !== "undefined" && state.lang === "it" ? trText(s) : s; }
+function translateNode(n) {
+  if (n.nodeType === 3) {
+    if (n.parentNode && n.parentNode.nodeName === "TEXTAREA") return;
+    const core = n.nodeValue.trim(); if (!core) return;
+    const t = trText(core); if (t !== core) n.nodeValue = n.nodeValue.replace(core, t);
+  } else if (n.nodeType === 1) {
+    if (n.nodeName === "TEXTAREA" || n.nodeName === "SCRIPT") { if (n.placeholder) n.placeholder = trText(n.placeholder); return; }
+    if (n.placeholder) n.placeholder = trText(n.placeholder);
+    n.childNodes.forEach(translateNode);
+  }
+}
+new MutationObserver(muts => {
+  if (typeof state === "undefined" || state.lang !== "it") return;
+  muts.forEach(m => m.addedNodes.forEach(translateNode));
+}).observe(document.documentElement, { childList: true, subtree: true });
