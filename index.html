@@ -71,6 +71,8 @@ function save() {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// Exercises that can't sensibly be done one side at a time.
+const NO_UNI = new Set(["bb-bench", "dips", "chinups", "pullups-frontal", "pullups-neutral", "cable-crunch", "tp-1", "tp-2", "tp-3", "french-press-machine", "smith-incline", "smith-shoulder-press", "smith-sldl", "wide-pulldown"]);
 const allEx = () => LIBRARY.concat(state.custom);
 const exById = id => allEx().find(e => e.id === id) || { id, name: id + " (removed)", group: "Other" };
 const current = () => state.sessions.find(s => !s.done);
@@ -95,9 +97,10 @@ function e1rm(s) {
   const cap = r + (num(s.rir) || 0);
   return w * (1 + cap / 30);
 }
-function historyFor(id, excludeSession) {
+// Unilateral (one side at a time, weight/reps per side) and bilateral work have separate histories.
+function historyFor(id, excludeSession, uni) {
   return state.sessions.filter(s => s.done && s.id !== excludeSession).map(s => {
-    const e = s.entries.find(x => x.ex === id); if (!e) return null;
+    const e = s.entries.find(x => x.ex === id && !!x.uni === !!uni); if (!e) return null;
     const sets = e.sets.filter(x => e1rm(x) != null); if (!sets.length) return null;
     let best = sets[0]; for (const x of sets) if (e1rm(x) > e1rm(best)) best = x;
     return { date: s.date, sets, best, e1: e1rm(best) };
@@ -146,7 +149,7 @@ function viewToday(app) {
 
 function entryCard(s, en, i) {
   const ex = exById(en.ex);
-  const prev = historyFor(en.ex, s.id).slice(-1)[0];
+  const prev = historyFor(en.ex, s.id, en.uni).slice(-1)[0];
   const grid = h("div", { class: "sets" }, h("div", { class: "hd" }, "#"), h("div", { class: "hd" }, state.unit), h("div", { class: "hd" }, "reps"), h("div", { class: "hd" }, "RIR"), h("div"));
   en.sets.forEach((set, j) => {
     const mk = (f, mode, ph) => h("input", { type: "text", inputmode: mode, value: set[f] ?? "", placeholder: ph, enterkeyhint: "next",
@@ -156,9 +159,11 @@ function entryCard(s, en, i) {
   });
   return h("div", { class: "card" },
     h("div", { class: "row" },
-      h("div", { class: "grow" }, h("strong", {}, ex.name), h("div", { class: "dim" }, ex.group)),
+      h("div", { class: "grow" }, h("strong", {}, ex.name), h("div", { class: "dim" }, ex.group + (en.uni ? " · one side at a time" : ""))),
       h("button", { class: "small", onclick: () => pickExercise(id => { en.ex = id; save(); render(); }) }, "Swap"),
       h("button", { class: "small ghost", "aria-label": "Remove exercise", onclick: () => { if (!en.sets.length || confirm("Remove this exercise and its sets?")) { s.entries.splice(i, 1); save(); render(); } } }, "✕")),
+    NO_UNI.has(en.ex) ? null : h("div", { class: "row", style: "margin-top:8px" },
+      ["Both sides", "One side"].map((l, k) => h("button", { class: "small grow" + (!!en.uni === (k === 1) ? " primary" : ""), onclick: () => { en.uni = k === 1; save(); render(); } }, l))),
     prev ? h("div", { class: "last" }, "Last (" + fmtDate(prev.date) + "): " + prev.sets.map(x => `${x.w}×${x.r}` + (x.rir !== "" && x.rir != null ? "@" + x.rir : "")).join(", ")) : h("div", { class: "last" }, "No previous sets"),
     grid,
     h("div", { style: "height:8px" }),
@@ -196,12 +201,12 @@ function pickExercise(cb) {
 
 function viewProgress(app) {
   app.append(h("h1", {}, "Progress"));
-  const used = [...new Set(state.sessions.filter(s => s.done).flatMap(s => s.entries.map(e => e.ex)))];
+  const used = [...new Set(state.sessions.filter(s => s.done).flatMap(s => s.entries.map(e => e.ex + "|" + (e.uni ? "u" : "b"))))];
   if (!used.length) { app.append(h("p", { class: "dim" }, "Finish a workout to see progress here.")); return; }
   if (!progressEx || !used.includes(progressEx)) progressEx = used[0];
   const sel = h("select", { onchange: ev => { progressEx = ev.target.value; render(); } },
-    used.map(id => h("option", { value: id, selected: id === progressEx }, exById(id).name)));
-  const hist = historyFor(progressEx);
+    used.map(k => h("option", { value: k, selected: k === progressEx }, exById(k.split("|")[0]).name + (k.endsWith("|u") ? " (one side)" : ""))));
+  const hist = historyFor(progressEx.split("|")[0], null, progressEx.endsWith("|u"));
   const st = status(hist);
   app.append(sel, h("div", { style: "height:10px" }),
     h("div", { class: "card" }, h("span", { class: "flag " + st.t }, st.label),
@@ -233,7 +238,7 @@ function viewHistory(app) {
   for (const s of done) app.append(h("div", { class: "card" },
     h("div", { class: "row" }, h("strong", { class: "grow" }, new Date(s.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })),
       h("button", { class: "small ghost", onclick: () => { if (confirm("Delete this workout permanently?")) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Delete")),
-    s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name), ": " + e.sets.map(x => `${x.w}×${x.r}` + (x.rir ? "@" + x.rir : "")).join(", ")))));
+    s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name + (e.uni ? " (one side)" : "")), ": " + e.sets.map(x => `${x.w}×${x.r}` + (x.rir ? "@" + x.rir : "")).join(", ")))));
 }
 
 function download(name, text, type) {
@@ -256,9 +261,9 @@ function viewSettings(app) {
 }
 function exportCsv() {
   const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const rows = [["date", "exercise", "group", "set", "weight_" + state.unit, "reps", "rir"]];
+  const rows = [["date", "exercise", "group", "set", "weight_" + state.unit, "reps", "rir", "per_side"]];
   state.sessions.filter(s => s.done).sort((a, b) => a.date - b.date).forEach(s => s.entries.forEach(e => e.sets.forEach((x, i) =>
-    rows.push([new Date(s.date).toISOString().slice(0, 10), exById(e.ex).name, exById(e.ex).group, i + 1, x.w, x.r, x.rir]))));
+    rows.push([new Date(s.date).toISOString().slice(0, 10), exById(e.ex).name, exById(e.ex).group, i + 1, x.w, x.r, x.rir, e.uni ? "yes" : "no"]))));
   download("workout-log.csv", rows.map(r => r.map(q).join(",")).join("\n"), "text/csv");
 }
 function h2import() {
