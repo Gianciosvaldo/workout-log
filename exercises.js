@@ -61,6 +61,7 @@ const LIBRARY = [
   // HAMSTRINGS
   ex("ham-curl-seated", "Hamstrings", "Ham curl, seated", ["hamstrings"]),
   ex("ham-curl-standing", "Hamstrings", "Ham curl, standing", ["hamstrings"]),
+  ex("back-ext-45", "Hamstrings", "45 degree back extension", ["ham-sm", "ham-bflh"], ["erectors"]),
   ex("smith-sldl", "Hamstrings", "Smith machine SLDL", ["hamstrings"], ["glutes"]),
   // CALVES
   ex("calf-seated", "Calves", "Seated calf raise", ["calves"]),
