@@ -204,3 +204,16 @@ IT_RULES.push(
   [/^Last backup: (.*?)\. (\d+) workouts since then are only on this phone\.$/, (m, d, n) => `Ultimo backup: ${d}. ${n} allenamenti da allora sono solo su questo telefono.`],
   [/^Last backup: (.*)$/, (m, d) => `Ultimo backup: ${d}`],
   [/^est\. 1RM (\d+)$/, (m, n) => `1RM stim. ${n}`], [/^reps (\d+)$/, (m, n) => `rip ${n}`]);
+// report items 12-17: warm-ups, typo checks, swap, custom exercises
+Object.assign(IT, {
+  "Tap a set number to mark it as a warm-up (W). Warm-ups don't count toward progress.": "Tocca il numero di una serie per segnarla come riscaldamento (W). Il riscaldamento non conta nei progressi.",
+  "Move the sets you already logged to the new exercise?": "Spostare le serie già registrate sul nuovo esercizio?",
+  "OK moves them. Cancel adds the new exercise below and keeps these sets here.": "OK le sposta. Annulla aggiunge il nuovo esercizio sotto e lascia qui queste serie.",
+  "set": "serie", "These look like typos:": "Questi valori sembrano errori di battitura:", "Save anyway? Cancel to go back and fix them.": "Salvare comunque? Annulla per tornare indietro e correggerli.",
+  "warm-up": "riscaldamento", "Exercise name": "Nome esercizio", "Edit exercise": "Modifica esercizio", "New exercise": "Nuovo esercizio", "Group": "Gruppo",
+  "New group…": "Nuovo gruppo…", "Enter a name.": "Inserisci un nome.", "New group name": "Nome del nuovo gruppo",
+  "Choose which muscles this exercise works so it shows on the Body diagram. You can skip this and do it later from the Body tab.": "Scegli quali muscoli lavora questo esercizio, così appare nello schema corporeo. Puoi saltare e farlo più tardi dalla scheda Corpo.",
+  "Your exercises": "I tuoi esercizi", "removed from the list": "rimosso dall'elenco", "Restore": "Ripristina", "Delete this exercise?": "Eliminare questo esercizio?",
+  "This exercise is in your history, so it will be removed from the exercise list but kept in past workouts.": "Questo esercizio è nel tuo storico: verrà tolto dall'elenco ma resterà negli allenamenti passati.",
+});
+IT["Only people who logged this exercise and used the app in the last 60 days appear here."] = "Qui compare solo chi ha registrato questo esercizio e ha usato l'app negli ultimi 60 giorni.";

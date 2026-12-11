@@ -59,6 +59,9 @@ details.notes summary{color:var(--dim);font-size:14px;padding:6px 0}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 th{color:var(--dim);font-weight:500;font-size:12px}
+button.setn{min-height:44px;padding:0;border:0;background:none;color:var(--dim);font-size:15px}
+button.setn.warm{color:var(--warn);font-weight:700}
+input.odd{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 </style>
 </head>
 <body>
@@ -71,7 +74,7 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 stress-fixes";
+const BUILD = "2026-12-11 report-12-20";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -92,9 +95,9 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // Exercises that can't sensibly be done one side at a time.
 const NO_UNI = new Set(["bb-bench", "dips", "chinups", "pullups-frontal", "pullups-neutral", "cable-crunch", "tp-1", "tp-2", "tp-3", "smith-incline", "smith-shoulder-press", "smith-sldl", "wide-pulldown", "crunch", "leg-raise", "russian-twist", "bb-sldl", "bb-rdl", "deadlift", "sumo-deadlift", "pushup", "decline-press", "cgbp", "back-squat", "front-squat", "hack-squat", "pendulum-squat", "sissy-squat", "nordic", "ab-wheel", "plank", "good-morning", "bb-hip-thrust", "jm-press", "pendlay", "seal-row", "lp-calf"]);
-const allEx = () => LIBRARY.concat(state.custom);
+const allEx = () => LIBRARY.concat(state.custom.filter(x => !x.hidden));
 const exById = id => {
-  const e = allEx().find(x => x.id === id) || { id, name: id + " (removed)", group: "Other", primary: [], secondary: [] };
+  const e = LIBRARY.concat(state.custom).find(x => x.id === id) || { id, name: id + " (removed)", group: "Other", primary: [], secondary: [] };
   const o = state.mOverride && state.mOverride[id];
   return o ? Object.assign({}, e, o) : e;
 };
@@ -121,21 +124,31 @@ function h(tag, attrs, ...kids) {
 // Estimated 1RM (Epley) using reps + reps-in-reserve as the true rep capacity.
 function e1rm(s) {
   const w = num(s.w), r = num(s.r); if (w == null || r == null || r <= 0) return null;
-  const cap = r + Math.max(0, num(s.rir) || 0);
+  const cap = r + Math.min(10, Math.max(0, num(s.rir) || 0)); // RIR above 10 isn't meaningful; capped so typos can't inflate the estimate
   // Negative weight = assistance (e.g. -20 on an assisted pull-up): less assistance or more reps both score higher.
   return w < 0 ? w / (1 + cap / 30) : w * (1 + cap / 30);
 }
 // A one-side set stores left in w/r/rir and right in rw/rr/rrir. expand() turns an entry into plain sets (with .side for one-side work).
 function expand(en) {
-  if (!en.uni) return en.sets.filter(x => e1rm(x) != null);
+  if (!en.uni) return en.sets.filter(x => !x.warm && e1rm(x) != null);
   const out = [];
-  en.sets.forEach(x => {
+  en.sets.filter(x => !x.warm).forEach(x => {
     const L = { w: x.w, r: x.r, rir: x.rir, side: "L" }, R = { w: x.rw, r: x.rr, rir: x.rrir, side: "R" };
     if (e1rm(L) != null) out.push(L); if (e1rm(R) != null) out.push(R);
   });
   return out;
 }
-const setCount = en => en.uni ? en.sets.filter(x => e1rm(x) != null || e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null).length : expand(en).length;
+const setCount = en => en.uni ? en.sets.filter(x => !x.warm).filter(x => e1rm(x) != null || e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null).length : expand(en).length;
+// Warm-up sets (tap the set number) don't count toward progress, PRs, the Body diagram or set counts.
+const warmups = en => en.sets.filter(x => x.warm).flatMap(x => en.uni ? [{ w: x.w, r: x.r, rir: x.rir, side: "L" }, { w: x.rw, r: x.rr, rir: x.rrir, side: "R" }] : [x]).filter(x => e1rm(x) != null);
+// Values that are probably typos: shown with a yellow border and listed before finishing.
+const LIMIT_KG = 600;
+function oddValue(f, v) {
+  const n = num(v); if (v === "" || v == null) return false; if (n == null) return true;
+  if (f === "w" || f === "rw") return Math.abs(state.unit === "lb" ? n / 2.20462 : n) > LIMIT_KG;
+  if (f === "r" || f === "rr") return n <= 0 || n > 50 || n !== Math.round(n);
+  return n < 0 || n > 10;
+}
 const fmtSet = x => `${x.w}×${x.r}` + (x.rir !== "" && x.rir != null ? "@" + x.rir : "") + (x.side ? " " + sideLbl(x.side) : "");
 // Unilateral (one side at a time, weight/reps per side) and bilateral work have separate histories.
 function historyFor(id, excludeSession, uni) {
@@ -223,6 +236,9 @@ function viewToday(app) {
       h("button", { class: "grow", onclick: () => {
         s.entries.forEach(e => e.sets = e.sets.filter(x => e1rm(x) != null || (e.uni && e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null)));
         s.entries = s.entries.filter(e => e.sets.length);
+        const odd = [];
+        s.entries.forEach(e => e.sets.forEach((x, j) => { if (["w", "r", "rir", "rw", "rr", "rrir"].some(f => oddValue(f, x[f]))) odd.push(exById(e.ex).name + " " + T("set") + " " + (j + 1) + ": " + fmtSet(x)); }));
+        if (odd.length && !confirm(T("These look like typos:") + "\n" + odd.slice(0, 6).join("\n") + "\n\n" + T("Save anyway? Cancel to go back and fix them."))) return;
         if (!s.entries.length && !(s.note || "").trim()) {
           if (!confirm(T("Nothing was logged. Delete this empty workout?"))) return;
           state.sessions = state.sessions.filter(x => x !== s); save(); render(); return;
@@ -237,16 +253,25 @@ function entryCard(s, en, i) {
   const prev = historyFor(en.ex, s.id, en.uni).slice(-1)[0];
   const grid = h("div", { class: "sets" }, h("div", { class: "hd" }, "#"), h("div", { class: "hd" }, state.unit), h("div", { class: "hd" }, "reps"), h("div", { class: "hd" }, "RIR"), h("div"));
   en.sets.forEach((set, j) => {
-    const mk = (f, mode) => h("input", { type: "text", inputmode: mode, value: set[f] ?? "", enterkeyhint: "next",
-      oninput: ev => { set[f] = ev.target.value; save(); } });
-    grid.append(h("div", { class: "n" }, en.uni ? (j + 1) + " " + sideLbl("L") : String(j + 1)), mk("w", "decimal"), mk("r", "numeric"), mk("rir", "numeric"),
+    const mk = (f, mode) => h("input", { type: "text", inputmode: mode, value: set[f] ?? "", enterkeyhint: "next", class: oddValue(f, set[f]) ? "odd" : "",
+      oninput: ev => { set[f] = ev.target.value; ev.target.classList.toggle("odd", oddValue(f, set[f])); save(); } });
+    const num1 = h("button", { class: "n setn" + (set.warm ? " warm" : ""), "aria-label": "Toggle warm-up", onclick: () => { set.warm = !set.warm; if (!set.warm) delete set.warm; save(); render(); } },
+      set.warm ? "W" : en.uni ? (j + 1) + " " + sideLbl("L") : String(j + 1));
+    grid.append(num1, mk("w", "decimal"), mk("r", "numeric"), mk("rir", "numeric"),
       h("button", { class: "ghost small", "aria-label": "Remove set", onclick: () => { en.sets.splice(j, 1); save(); render(); } }, "✕"));
     if (en.uni) grid.append(h("div", { class: "n" }, sideLbl("R")), mk("rw", "decimal"), mk("rr", "numeric"), mk("rrir", "numeric"), h("div"));
   });
   return h("div", { class: "card", "data-entry": i },
     h("div", { class: "row" },
       h("div", { class: "grow" }, h("strong", {}, ex.name), h("div", { class: "dim" }, ex.group + (en.uni ? " · one side at a time" : ""))),
-      h("button", { class: "small", onclick: () => pickExercise(id => { en.ex = id; save(); render(); }) }, "Swap"),
+      h("button", { class: "small", onclick: () => pickExercise(id => {
+        if (id === en.ex) return;
+        const logged = en.sets.filter(x => e1rm(x) != null || e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null).length;
+        if (logged && !confirm(T("Move the sets you already logged to the new exercise?") + "\n\n" + T("OK moves them. Cancel adds the new exercise below and keeps these sets here."))) {
+          const x = exById(id); s.entries.splice(i + 1, 0, { ex: id, sets: [], uni: x.uniDefault ? true : undefined }); save(); render(); return;
+        }
+        en.ex = id; if (NO_UNI.has(id)) delete en.uni; if (!ANGLE_RULES[id]) delete en.angle; save(); render();
+      }) }, "Swap"),
       h("button", { class: "small ghost", "aria-label": "Remove exercise", onclick: () => { if (!en.sets.length || confirm(T("Remove this exercise and its sets?"))) { s.entries.splice(i, 1); save(); render(); } } }, "✕")),
     muscleChips(musclesFor(en)),
     NO_UNI.has(en.ex) ? null : h("div", { class: "row", style: "margin-top:8px" },
@@ -255,6 +280,7 @@ function entryCard(s, en, i) {
       h("div", { class: "row" }, ANGLE_OPTIONS.map(a => h("button", { class: "small grow" + ((en.angle ?? ANGLE_DEFAULT) === a ? " primary" : ""), onclick: () => { en.angle = a; save(); render(); } }, a === 0 ? "Flat" : a + "°")))) : null,
     prev ? h("div", { class: "last" }, "Last (" + fmtDate(prev.date) + "): " + prev.sets.map(fmtSet).join(", ")) : h("div", { class: "last" }, "No previous sets"),
     grid,
+    en.sets.length ? h("div", { class: "dim", style: "font-size:12px;margin-top:4px" }, "Tap a set number to mark it as a warm-up (W). Warm-ups don't count toward progress.") : null,
     h("div", { style: "height:8px" }),
     h("details", { class: "notes", open: !!en.note }, h("summary", {}, "Notes"),
       h("textarea", { rows: 2, placeholder: "Notes for this exercise (setup, how it felt…)", oninput: ev => { en.note = ev.target.value; save(); } }, en.note || "")),
@@ -287,14 +313,29 @@ function pickExercise(cb) {
     }
     if (!items.length) list.append(h("p", { class: "dim" }, "No match."));
   }
-  const addBtn = h("button", { class: "small", onclick: () => {
-    const name = prompt(T("New exercise name")); if (!name || !name.trim()) return;
-    const group = prompt(T("Muscle group (e.g. Chest, Lats, Quads)"), search.value ? "" : "Other") || "Other";
-    const e = { id: "c-" + uid(), group: group.trim() || "Other", name: name.trim(), primary: [], secondary: [], note: "" };
-    state.custom.push(e); save(); modal.remove(); cb(e.id);
-  } }, "+ New exercise");
+  const addBtn = h("button", { class: "small", onclick: () => { modal.remove(); customForm(null, id => { cb(id); editMuscles(id, true); }); } }, "+ New exercise");
   modal.append(h("div", { class: "sheet" }, h("div", { class: "row" }, h("div", { class: "grow" }, search), h("button", { class: "ghost", onclick: () => modal.remove() }, "Close")), h("div", { style: "height:8px" }), addBtn, list));
   document.body.append(modal); draw();
+}
+
+// Create or rename a custom exercise. The group is picked from a list so a typo can't create a new group.
+function customForm(existing, done) {
+  const modal = h("div", { class: "modal", onclick: ev => { if (ev.target === modal) modal.remove(); } });
+  const name = h("input", { type: "text", maxlength: 60, placeholder: "Exercise name", value: existing ? existing.name : "" });
+  const groups = [...new Set(GROUP_ORDER.concat(allEx().map(e => e.group), ["Other"]))];
+  const NEW = "__new";
+  const sel = h("select", {}, groups.map(g => h("option", { value: g, selected: existing ? existing.group === g : g === "Other" }, g)), h("option", { value: NEW }, "New group…"));
+  const msg = h("div", { class: "dim" });
+  modal.append(h("div", { class: "sheet" }, h("h2", {}, existing ? "Edit exercise" : "New exercise"), name, h("div", { style: "height:8px" }),
+    h("div", { class: "dim" }, "Group"), sel, h("div", { style: "height:10px" }), msg,
+    h("div", { class: "row" }, h("button", { class: "grow", onclick: () => modal.remove() }, "Cancel"), h("button", { class: "primary grow", onclick: () => {
+      const n = name.value.trim(); if (!n) { msg.textContent = T("Enter a name."); name.focus(); return; }
+      let g = sel.value; if (g === NEW) { g = (prompt(T("New group name")) || "").trim(); if (!g) return; }
+      if (existing) Object.assign(existing, { name: n, group: g });
+      else { existing = { id: "c-" + uid(), group: g, name: n, primary: [], secondary: [], note: "" }; state.custom.push(existing); }
+      save(); modal.remove(); done(existing.id);
+    } }, "Save"))));
+  document.body.append(modal); name.focus();
 }
 
 let progressGroup = null;
@@ -327,14 +368,18 @@ function chart(hist) {
   if (hist.length < 2) { mk("text", { x: W / 2, y: H / 2, "text-anchor": "middle", fill: "#8d97a5", "font-size": 16 }, "Need 2+ sessions for a chart"); return svg; }
   const ys = hist.map(x => x.e1), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.2 || 1;
   const y0 = lo - pad, y1 = hi + pad, n = hist.length;
-  const X = i => P + (W - 2 * P) * i / (n - 1), Y = v => H - B - (H - B - 24) * (v - y0) / (y1 - y0);
+  // Spaced by date, so breaks in training show as gaps.
+  const t0 = hist[0].date, span = hist[n - 1].date - t0;
+  const X = i => P + (W - 2 * P) * (span > 0 ? (hist[i].date - t0) / span : i / (n - 1)), Y = v => H - B - (H - B - 24) * (v - y0) / (y1 - y0);
   mk("text", { x: 2, y: 14, fill: "#8d97a5", "font-size": 11 }, (hist.reps ? "reps " : "est. 1RM ") + y1.toFixed(0));
   mk("polyline", { points: hist.map((x, i) => X(i) + "," + Y(x.e1)).join(" "), fill: "none", stroke: "#ff4d4d", "stroke-width": 3 });
   const lbl = fmtDate;
-  const step = Math.ceil(n / 6);
+  // Label points only when there's room (about 70 units apart), always including the latest.
+  const show = new Set(); let lastX = -1e9;
+  for (let i = n - 1; i >= 0; i--) if (lastX - X(i) >= 70 || i === n - 1) { show.add(i); lastX = X(i); }
   hist.forEach((x, i) => {
     mk("circle", { cx: X(i), cy: Y(x.e1), r: 4, fill: "#ff4d4d" });
-    if (n <= 10 || i === n - 1 || i % step === 0) {
+    if (show.has(i)) {
       mk("text", { x: X(i), y: Y(x.e1) - 9, "text-anchor": "middle", fill: "#eef1f5", "font-size": 11 }, `${x.best.w}×${x.best.r}` + (x.best.side ? sideLbl(x.best.side) : ""));
       mk("text", { x: X(i), y: H - B + 16, "text-anchor": "middle", fill: "#8d97a5", "font-size": 11 }, lbl(x.date));
     }
@@ -404,7 +449,7 @@ function bodySvg(shapes, load, title, sel) {
   mk(svg, "text", { x: 100, y: 388, "text-anchor": "middle", fill: "#8d97a5", "font-size": 11 }, title);
   return svg;
 }
-function editMuscles(id) {
+function editMuscles(id, isNew) {
   const ex = exById(id), cur = {};
   (ex.primary || []).forEach(m => cur[m] = "p"); (ex.secondary || []).forEach(m => cur[m] = cur[m] || "s");
   const modal = h("div", { class: "modal", onclick: ev => { if (ev.target === modal) modal.remove(); } });
@@ -415,6 +460,7 @@ function editMuscles(id) {
     save(); modal.remove(); render();
   };
   modal.append(h("div", { class: "sheet" }, h("h2", {}, ex.name),
+    isNew ? h("p", { class: "dim" }, "Choose which muscles this exercise works so it shows on the Body diagram. You can skip this and do it later from the Body tab.") : null,
     h("div", { class: "row" }, h("button", { class: "primary grow", onclick: apply }, "Save"),
       h("button", { class: "grow", onclick: () => { delete state.mOverride[id]; save(); modal.remove(); render(); } }, "Reset to default"),
       h("button", { class: "ghost", onclick: () => modal.remove() }, "Cancel")), rows));
@@ -469,7 +515,7 @@ function viewHistory(app) {
         s.editing = JSON.stringify(s); s.done = false; save(); tab = "today"; render();
       } }, "Edit"),
       h("button", { class: "small ghost", onclick: () => { if (confirm(T("Delete this workout permanently?"))) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Delete")),
-    s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name + (e.uni ? " (one side)" : "") + (ANGLE_RULES[e.ex] ? " " + (e.angle ?? ANGLE_DEFAULT) + "°" : "")), ": " + expand(e).map(fmtSet).join(", "),
+    s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name + (e.uni ? " (one side)" : "") + (ANGLE_RULES[e.ex] ? " " + (e.angle ?? ANGLE_DEFAULT) + "°" : "")), ": " + expand(e).map(fmtSet).join(", ") + (warmups(e).length ? "  (" + T("warm-up") + ": " + warmups(e).map(fmtSet).join(", ") + ")" : ""),
       e.note ? h("div", { class: "dim", style: "font-style:italic" }, "“" + e.note + "”") : null)),
     h("details", { class: "notes", open: !!s.note, style: "margin-top:8px" }, h("summary", {}, "Session notes"),
       h("textarea", { rows: 3, placeholder: "How did the session go?", oninput: ev => { s.note = ev.target.value; save(); } }, s.note || ""))));
@@ -508,6 +554,16 @@ function viewSettings(app) {
       h("input", { type: "number", inputmode: "numeric", min: 12, max: 168, value: state.windowH, onchange: ev => { state.windowH = Math.max(12, Math.min(168, parseInt(ev.target.value) || 72)); save(); } }),
       h("h2", {}, "Credit for secondary muscles (0 to 1)"),
       h("input", { type: "text", inputmode: "decimal", value: state.secW, onchange: ev => { const v = num(ev.target.value); state.secW = v == null ? 0.5 : Math.max(0, Math.min(1, v)); save(); } })),
+    state.custom.length ? h("div", { class: "card" }, h("h2", {}, "Your exercises"),
+      state.custom.map(e => h("div", { class: "row item", style: "padding:8px 0" },
+        h("div", { class: "grow" }, h("div", { style: e.hidden ? "color:var(--dim);text-decoration:line-through" : "" }, e.name), h("div", { class: "dim" }, e.group + (e.hidden ? " · " + T("removed from the list") : ""))),
+        e.hidden ? h("button", { class: "small", onclick: () => { delete e.hidden; save(); render(); } }, "Restore")
+          : [h("button", { class: "small", onclick: () => customForm(e, render) }, "Edit"),
+             h("button", { class: "small ghost", onclick: () => {
+               const used = state.sessions.filter(x => x.entries.some(en => en.ex === e.id)).length;
+               if (!used) { if (confirm(T("Delete this exercise?"))) { state.custom = state.custom.filter(x => x !== e); save(); render(); } return; }
+               if (confirm(T("This exercise is in your history, so it will be removed from the exercise list but kept in past workouts.") + " (" + used + ")")) { e.hidden = true; save(); render(); }
+             } }, "Delete")]))) : null,
     h("div", { class: "card" }, h("h2", {}, "Backup"),
       h("p", { class: "dim" }, "Your data lives only in this browser. Clearing Safari data or deleting the app erases it. Export a backup regularly."),
       h("div", { class: "row" },
@@ -525,8 +581,8 @@ function viewSettings(app) {
 const localDay = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 function exportCsv() {
   const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const rows = [["date", "exercise", "group", "set", "weight_" + state.unit, "reps", "rir", "side", "exercise_note", "session_note"]];
-  state.sessions.filter(s => s.done).sort((a, b) => a.date - b.date).forEach(s => s.entries.forEach(e => (e.uni ? e.sets.flatMap((x, i) => [[i + 1, x.w, x.r, x.rir, "L"], [i + 1, x.rw, x.rr, x.rrir, "R"]]) : e.sets.map((x, i) => [i + 1, x.w, x.r, x.rir, ""]))
+  const rows = [["date", "exercise", "group", "set", "weight_" + state.unit, "reps", "rir", "side", "warmup", "exercise_note", "session_note"]];
+  state.sessions.filter(s => s.done).sort((a, b) => a.date - b.date).forEach(s => s.entries.forEach(e => (e.uni ? e.sets.flatMap((x, i) => [[i + 1, x.w, x.r, x.rir, "L", x.warm ? "yes" : ""], [i + 1, x.rw, x.rr, x.rrir, "R", x.warm ? "yes" : ""]]) : e.sets.map((x, i) => [i + 1, x.w, x.r, x.rir, "", x.warm ? "yes" : ""]))
     .filter(r => r[1] !== "" && r[1] != null || r[2] !== "" && r[2] != null).forEach(r => rows.push([localDay(s.date), exById(e.ex).name, exById(e.ex).group, ...r, e.note || "", s.note || ""]))));
   download("workout-log.csv", rows.map(r => r.map(q).join(",")).join("\n"), "text/csv");
 }
