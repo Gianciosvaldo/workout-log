@@ -60,7 +60,7 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-10 community-2";
+const BUILD = "2026-12-11 community-2 progress-groups";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -253,21 +253,25 @@ function pickExercise(cb) {
   document.body.append(modal); draw();
 }
 
+let progressGroup = null;
 function viewProgress(app) {
   app.append(h("h1", {}, "Progress"));
   const used = [...new Set(state.sessions.filter(s => s.done).flatMap(s => s.entries.map(e => e.ex + "|" + (e.uni ? "u" : "b"))))];
   if (!used.length) { app.append(h("p", { class: "dim" }, "Finish a workout to see progress here.")); return; }
-  if (!progressEx || !used.includes(progressEx)) progressEx = used[0];
-  const sel = h("select", { onchange: ev => { progressEx = ev.target.value; render(); } },
-    used.map(k => h("option", { value: k, selected: k === progressEx }, exById(k.split("|")[0]).name + (k.endsWith("|u") ? " (one side)" : ""))));
-  const hist = historyFor(progressEx.split("|")[0], null, progressEx.endsWith("|u"));
-  const st = status(hist);
-  app.append(sel, h("div", { style: "height:10px" }),
-    h("div", { class: "card" }, h("span", { class: "flag " + st.t }, st.label),
-      h("div", { class: "dim", style: "margin-top:6px" }, "Based on estimated 1RM of your best set each session (weight × (1 + (reps + RIR) / 30)). Rep ranges above about 10 make this less accurate.")),
-    h("div", { class: "card" }, chart(hist)),
-    h("div", { class: "card" }, h("table", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Best set"), h("th", {}, "Est. 1RM"), h("th", {}, "Sets")),
-      hist.slice().reverse().map(x => h("tr", {}, h("td", {}, fmtDate(x.date)), h("td", {}, `${x.best.w} × ${x.best.r}` + (x.best.rir ? " @" + x.best.rir : "") + (x.best.side ? " " + sideLbl(x.best.side) : "")), h("td", {}, x.e1.toFixed(1)), h("td", {}, String(x.n)))))));
+  const groupOf = k => exById(k.split("|")[0]).group;
+  const groups = GROUP_ORDER.concat([...new Set(used.map(groupOf))].filter(g => !GROUP_ORDER.includes(g))).filter(g => used.some(k => groupOf(k) === g));
+  if (!progressGroup || !groups.includes(progressGroup)) progressGroup = groups[0];
+  app.append(h("select", { onchange: ev => { progressGroup = ev.target.value; render(); } },
+      groups.map(g => h("option", { value: g, selected: g === progressGroup }, g))),
+    h("div", { class: "dim", style: "margin:8px 0" }, "Based on estimated 1RM of your best set each session (weight × (1 + (reps + RIR) / 30)). Rep ranges above about 10 make this less accurate."));
+  for (const k of used.filter(k => groupOf(k) === progressGroup)) {
+    const id = k.split("|")[0], hist = historyFor(id, null, k.endsWith("|u")), st = status(hist);
+    app.append(h("div", { class: "card" },
+      h("div", { class: "row" }, h("strong", { class: "grow" }, exById(id).name + (k.endsWith("|u") ? " (one side)" : "")), h("span", { class: "flag " + st.t }, st.label)),
+      chart(hist),
+      h("table", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Best set"), h("th", {}, "Est. 1RM"), h("th", {}, "Sets")),
+        hist.slice().reverse().map(x => h("tr", {}, h("td", {}, fmtDate(x.date)), h("td", {}, `${x.best.w} × ${x.best.r}` + (x.best.rir ? " @" + x.best.rir : "") + (x.best.side ? " " + sideLbl(x.best.side) : "")), h("td", {}, x.e1.toFixed(1)), h("td", {}, String(x.n)))))));
+  }
 }
 
 function chart(hist) {
