@@ -75,7 +75,7 @@ const IT = {
   "Seal row": "Seal row",
   "Meadows row": "Meadows row",
   "Single-arm cable row": "Rematore ai cavi a un braccio",
-  "Straight-arm pulldown": "Pulldown a braccia tese",
+  "Lat pullover (cable, straight bar)": "Pullover per i dorsali (cavo, barra dritta)", "Lat pullover (machine)": "Pullover per i dorsali (macchina)", "Bent-over row": "Rematore con bilanciere (busto flesso)",
   "Good morning": "Good morning",
   "Shrugs": "Scrollate di spalle",
   "Kelso shrug": "Kelso shrug",
