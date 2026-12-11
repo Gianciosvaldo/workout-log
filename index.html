@@ -77,7 +77,7 @@ input.odd{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 new-features";
+const BUILD = "2026-12-11 date-fix";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -106,6 +106,11 @@ const exById = id => {
 };
 const current = () => state.sessions.find(s => !s.done);
 const pad2 = n => String(n).padStart(2, "0");
+// Read a date-time box as phone-local time. Built by hand because some Safari versions read "2026-12-11T16:50" as UTC,
+// which put the time an hour in the future in Italy.
+const fromInput = v => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || ""); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : NaN; };
+// "In the future" only if more than 2 minutes ahead (the box has no seconds).
+const isFuture = t => t > Date.now() + 2 * 6e4;
 const toInput = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 const loc = () => state.lang === "it" ? "it-IT" : undefined;
 const sideLbl = x => state.lang === "it" ? (x === "L" ? "S" : "D") : x;
@@ -215,7 +220,9 @@ function render() {
 
 function viewToday(app) {
   const s = current();
-  const startDate = h("input", { type: "datetime-local", value: toInput(Date.now()), max: toInput(Date.now()) });
+  const startDate = h("input", { type: "datetime-local", value: toInput(Date.now()), onchange: () => { startDate.touched = true; } });
+  // If you didn't change the box, the workout starts "now" (the screen may have been open for hours).
+  const startTime = () => startDate.touched && startDate.value ? fromInput(startDate.value) : Date.now();
   if (!s) {
     app.append(h("h1", {}, "Workout"),
       h("div", { class: "card" }, h("p", {}, "No workout in progress."),
@@ -223,15 +230,15 @@ function viewToday(app) {
         startDate,
         h("div", { style: "height:10px" }),
         h("button", { class: "primary", onclick: () => {
-          const t = startDate.value ? new Date(startDate.value).getTime() : Date.now();
-          if (!isFinite(t) || t > Date.now() + 6e4) { alert(T("Pick a date and time that is not in the future.")); return; }
+          const t = startTime();
+          if (!isFinite(t) || isFuture(t)) { alert(T("Pick a date and time that is not in the future.")); return; }
           state.sessions.push({ id: uid(), date: t, done: false, entries: [] }); save(); render();
         } }, "Start workout")));
     const tpls = state.templates || [];
     if (tpls.length) app.append(h("h2", {}, "Start from a template"), h("div", { class: "card" }, tpls.map(t => h("div", { class: "row item", style: "padding:8px 0" },
       h("button", { class: "grow", style: "text-align:left", onclick: () => {
-        const tm = startDate.value ? new Date(startDate.value).getTime() : Date.now();
-        if (!isFinite(tm) || tm > Date.now() + 6e4) { alert(T("Pick a date and time that is not in the future.")); return; }
+        const tm = startTime();
+        if (!isFinite(tm) || isFuture(tm)) { alert(T("Pick a date and time that is not in the future.")); return; }
         const entries = t.items.filter(x => LIBRARY.concat(state.custom).some(e => e.id === x.ex)).map(x => Object.assign({ ex: x.ex, sets: [] }, x.uni ? { uni: true } : {}, x.angle != null ? { angle: x.angle } : {}));
         state.sessions.push({ id: uid(), date: tm, done: false, entries }); save(); render();
       } }, h("div", { style: "font-weight:600" }, t.name), h("div", { class: "dim" }, t.items.map(x => exById(x.ex).name).join(", "))),
@@ -248,9 +255,9 @@ function viewToday(app) {
   app.append(h("h1", {}, "Workout"),
     s.editing ? h("div", { class: "card", style: "border-color:var(--warn)" }, "Editing a past workout. Changes save as you type. Cancel edit puts it back as it was.") : null,
     h("div", { class: "card" }, h("div", { class: "dim" }, "Date and time of this workout"),
-      h("input", { type: "datetime-local", value: toInput(s.date), max: toInput(Date.now()), onchange: ev => {
-        const t = new Date(ev.target.value).getTime();
-        if (!isFinite(t) || t > Date.now() + 6e4) { alert(T("Pick a date and time that is not in the future.")); ev.target.value = toInput(s.date); return; }
+      h("input", { type: "datetime-local", value: toInput(s.date), onchange: ev => {
+        const t = fromInput(ev.target.value);
+        if (!isFinite(t) || isFuture(t)) { alert(T("Pick a date and time that is not in the future.")); ev.target.value = toInput(s.date); return; }
         if (s.entries.length && !confirm(T("Move this whole workout to the new date?") + "\n\n" + T("To log a different day instead, press Cancel, tap Finish workout, then Start workout."))) { ev.target.value = toInput(s.date); return; }
         s.date = t; save();
       } }),
@@ -717,6 +724,10 @@ function h2import() {
 }
 
 render();
+// Coming back to the app after a while: redraw the idle Workout screen so its date box shows the current time.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && tab === "today" && !current() && !document.querySelector(".modal, .sheet-backdrop") && !document.activeElement.matches("input, textarea")) render();
+});
 Community.maybeWelcome();
 Community.sync().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
