@@ -43,12 +43,15 @@ const Community = (() => {
   const fromKg = v => state.unit === "lb" ? v * LB : v;
   const libIds = () => new Set(LIBRARY.map(x => x.id));
   const exKey = (id, uni) => id + (uni ? ":uni" : "");
+  // Only sets the server accepts (and that are plausible) are shared: positive weight, 1-100 whole-ish reps, under 2000 kg.
+  // One bad value would otherwise make the whole upload fail.
+  const shareable = x => { const w = num(x.w), r = num(x.r), v = e1rm(x); return w != null && r != null && v != null && w > 0 && toKg(w) < 1000 && r >= 1 && r <= 100 && v > 0 && toKg(v) < 2000; };
   function exLabel(key) { const [id, u] = key.split(":"); const n = exById(id).name; return u ? n + " (one side)" : n; }
   function allBests() {
     const out = {}, lib = libIds();
     state.sessions.filter(s => s.done).forEach(s => s.entries.forEach(e => {
       if (!lib.has(e.ex)) return;
-      expand(e).forEach(x => {
+      expand(e).filter(shareable).forEach(x => {
         const k = exKey(e.ex, e.uni), v = e1rm(x);
         if (!out[k] || v > out[k].e1) out[k] = { e1: v, w: num(x.w), r: num(x.r) };
       });
@@ -79,8 +82,12 @@ const Community = (() => {
     const b = allBests();
     const rows = Object.entries(b).map(([k, v]) => ({ exercise: k, e1rm: +toKg(v.e1).toFixed(1), weight: +toKg(v.w).toFixed(1), reps: Math.round(v.r), unit: "kg", updated_at: new Date().toISOString() }))
       .filter(x => x.reps >= 1 && x.reps <= 100 && x.e1rm < 2000);
-    if (rows.length) await api("bests?on_conflict=user_id,exercise", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows) });
-    if (newPrs && newPrs.length) await api("events", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(newPrs) });
+    // Bests and PR posts are sent independently, so a failure in one doesn't block the other.
+    const jobs = [];
+    if (rows.length) jobs.push(api("bests?on_conflict=user_id,exercise", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows) }));
+    if (newPrs && newPrs.length) jobs.push(api("events", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(newPrs) }));
+    const res = await Promise.allSettled(jobs), bad = res.find(r => r.status === "rejected");
+    if (bad) throw bad.reason;
   }
   // Called when a workout is finished: a PR is a new best e1RM on an exercise you had logged before.
   function onFinish(s) {
@@ -90,9 +97,9 @@ const Community = (() => {
     s.entries.forEach(e => {
       if (!lib.has(e.ex)) return;
       if (!share) return;
-      const prev = historyFor(e.ex, s.id, e.uni); if (!prev.length) return;
+      const prev = historyFor(e.ex, s.id, e.uni).map(x => ({ e1: Math.max(-Infinity, ...x.sets.filter(shareable).map(e1rm)) })).filter(x => isFinite(x.e1)); if (!prev.length) return;
       const before = Math.max(...prev.map(x => x.e1));
-      const sets = expand(e); if (!sets.length) return;
+      const sets = expand(e).filter(shareable); if (!sets.length) return;
       let best = sets[0]; for (const x of sets) if (e1rm(x) > e1rm(best)) best = x;
       if (e1rm(best) > before + 1e-9) prs.push({ exercise: exKey(e.ex, e.uni), e1rm: +toKg(e1rm(best)).toFixed(1), weight: +toKg(num(best.w)).toFixed(1), reps: Math.round(num(best.r)), unit: "kg" });
     });
