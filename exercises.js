@@ -88,11 +88,11 @@ LIBRARY.push(
   ex("keenan-flap", "Traps", "Keenan flap", [], [], "No muscles assigned yet: tell Claude how it is performed, or set them under Body > Edit muscles"),
 );
 LIBRARY.push(
-  ex("pushup", "Chest", "Push-ups", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"]),
+  ex("pushup", "Chest", "Push-ups", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps", "serratus"]),
   ex("decline-press", "Chest", "Decline bench press", ["chest-sternocostal"], ["delt-front", "triceps"]),
   ex("cgbp", "Triceps", "Close-grip bench press", ["triceps-lateral", "triceps-medial", "chest-sternocostal"], ["triceps-long", "delt-front", "chest-clavicular"]),
-  ex("db-pullover", "Chest", "Dumbbell pullover", ["chest-sternocostal", "lats"], ["triceps-long", "teres-major"]),
-  ex("landmine-press", "Shoulders", "Landmine press", ["delt-front", "chest-clavicular"], ["triceps", "chest-sternocostal"]),
+  ex("db-pullover", "Chest", "Dumbbell pullover", ["chest-sternocostal", "lats"], ["triceps-long", "teres-major", "serratus"]),
+  ex("landmine-press", "Shoulders", "Landmine press", ["delt-front", "chest-clavicular"], ["triceps", "chest-sternocostal", "serratus"]),
   ex("y-raise", "Shoulders", "Y-raise", ["traps-lower", "delt-rear"], ["delt-side", "traps-mid", "infra-teres-minor"]),
   ex("face-pull", "Shoulders", "Face pull", ["delt-rear", "traps-mid"], ["infra-teres-minor", "rhomboids", "delt-side", "traps-lower"]),
   ex("front-raise", "Shoulders", "Front raise", ["delt-front"], ["chest-clavicular", "delt-side"]),

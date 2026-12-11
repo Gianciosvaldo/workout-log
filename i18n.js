@@ -49,7 +49,7 @@ const IT = {
   "Wrist flexors, radial (FCR)": "Flessori del polso, radiale (FCR)", "Wrist/finger flexors, ulnar (FCU)": "Flessori polso/dita, ulnare (FCU)",
   "Wrist extensors, radial (ECRL/ECRB)": "Estensori del polso, radiali (ECRL/ECRB)", "Finger extensors (digitorum)": "Estensore comune delle dita", "Wrist extensor, ulnar (ECU)": "Estensore ulnare del carpo (ECU)",
   "Lats": "Gran dorsale", "Traps, upper": "Trapezio superiore", "Traps, mid": "Trapezio medio", "Traps, lower": "Trapezio inferiore", "Rhomboids": "Romboidi", "Teres major": "Grande rotondo",
-  "Infraspinatus / teres minor": "Infraspinato / piccolo rotondo", "Erectors (lower back)": "Erettori spinali (lombari)", "Abs, upper": "Addominali alti", "Abs, lower": "Addominali bassi", "Obliques": "Obliqui",
+  "Infraspinatus / teres minor": "Infraspinato / piccolo rotondo", "Erectors (lower back)": "Erettori spinali (lombari)", "Abs, upper": "Addominali alti", "Abs, lower": "Addominali bassi", "Obliques": "Obliqui", "Serratus anterior": "Dentato anteriore",
   "Quads, rectus femoris": "Quadricipiti, retto femorale", "Quads, vastus lateralis": "Quadricipiti, vasto laterale", "Quads, vastus medialis": "Quadricipiti, vasto mediale", "Quads, vastus intermedius": "Quadricipiti, vasto intermedio",
   "Adductors": "Adduttori", "Hamstrings, semitendinosus/membranosus": "Femorali, semitendinoso/semimembranoso", "Hamstrings, biceps femoris long head": "Femorali, bicipite femorale capo lungo",
   "Hamstrings, biceps femoris short head": "Femorali, bicipite femorale capo breve", "Glute max": "Grande gluteo", "Glute med/min": "Medio/piccolo gluteo",
