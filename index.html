@@ -97,7 +97,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // Exercises that can't sensibly be done one side at a time.
-const NO_UNI = new Set(["bb-bench", "dips", "chinups", "pullups-frontal", "pullups-neutral", "cable-crunch", "tp-1", "tp-2", "tp-3", "smith-incline", "smith-shoulder-press", "smith-sldl", "wide-pulldown", "crunch", "leg-raise", "russian-twist", "bb-sldl", "bb-rdl", "deadlift", "sumo-deadlift", "pushup", "decline-press", "cgbp", "back-squat", "front-squat", "hack-squat", "pendulum-squat", "sissy-squat", "nordic", "ab-wheel", "plank", "good-morning", "bb-hip-thrust", "jm-press", "pendlay", "seal-row", "lp-calf"]);
+const NO_UNI = new Set(["bb-bench", "dips", "chinups", "pullups-frontal", "pullups-neutral", "cable-crunch", "smith-incline", "smith-shoulder-press", "smith-sldl", "wide-pulldown", "crunch", "leg-raise", "russian-twist", "bb-sldl", "bb-rdl", "deadlift", "sumo-deadlift", "pushup", "decline-press", "cgbp", "back-squat", "front-squat", "hack-squat", "pendulum-squat", "sissy-squat", "nordic", "ab-wheel", "plank", "good-morning", "bb-hip-thrust", "jm-press", "pendlay", "seal-row", "lp-calf"]);
 const allEx = () => LIBRARY.concat(state.custom.filter(x => !x.hidden));
 const exById = id => {
   const e = LIBRARY.concat(state.custom).find(x => x.id === id) || { id, name: id + " (removed)", group: "Other", primary: [], secondary: [] };
