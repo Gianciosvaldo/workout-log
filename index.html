@@ -71,20 +71,21 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 body-sheet";
+const BUILD = "2026-12-11 stress-fixes";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
 let progressEx = null;
 
-function load() {
+function load(raw) {
   const def = { unit: "kg", stallN: 3, windowH: 72, secW: 0.5, lang: "en", sessions: [], custom: [], mOverride: {} };
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) { const st = Object.assign({}, def, s); if (!st.migrated72) { st.windowH = 72; st.migrated72 = true; } return st; } } catch (e) {}
+  try { const s = JSON.parse(raw === undefined ? localStorage.getItem(KEY) : raw); if (s && s.sessions) { const st = Object.assign({}, def, s); if (!st.migrated72) { st.windowH = 72; st.migrated72 = true; } return st; } } catch (e) {}
   return def;
 }
+let saveWarnAt = 0;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
-  catch (e) { alert(T("Could not save! Storage may be full or blocked. Export a backup now.")); }
+  catch (e) { if (Date.now() - saveWarnAt > 6e4) { saveWarnAt = Date.now(); alert(T("Could not save! Storage may be full or blocked. Export a backup now.")); } }
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
@@ -120,8 +121,9 @@ function h(tag, attrs, ...kids) {
 // Estimated 1RM (Epley) using reps + reps-in-reserve as the true rep capacity.
 function e1rm(s) {
   const w = num(s.w), r = num(s.r); if (w == null || r == null || r <= 0) return null;
-  const cap = r + (num(s.rir) || 0);
-  return w * (1 + cap / 30);
+  const cap = r + Math.max(0, num(s.rir) || 0);
+  // Negative weight = assistance (e.g. -20 on an assisted pull-up): less assistance or more reps both score higher.
+  return w < 0 ? w / (1 + cap / 30) : w * (1 + cap / 30);
 }
 // A one-side set stores left in w/r/rir and right in rw/rr/rrir. expand() turns an entry into plain sets (with .side for one-side work).
 function expand(en) {
@@ -144,6 +146,17 @@ function historyFor(id, excludeSession, uni) {
     return { date: s.date, sets, n: setCount(e), best, e1: e1rm(best) };
   }).filter(Boolean).sort((a, b) => a.date - b.date);
 }
+// Reps you could have done (reps + RIR) for one set.
+const repCap = x => (num(x.r) || 0) + Math.max(0, num(x.rir) || 0);
+// Progress history with a score per session. Bodyweight work (every set at 0 weight) is scored by reps + RIR,
+// because its estimated 1RM is always 0. hist.reps is true in that case.
+function progressFor(id, excludeSession, uni) {
+  const hist = historyFor(id, excludeSession, uni);
+  const bw = hist.length > 0 && hist.every(x => x.sets.every(y => num(y.w) === 0));
+  if (bw) hist.forEach(x => { let b = x.sets[0]; for (const y of x.sets) if (repCap(y) > repCap(b)) b = y; x.best = b; x.e1 = repCap(b); });
+  hist.reps = bw;
+  return hist;
+}
 function status(hist) {
   const n = state.stallN;
   if (hist.length < n + 1) return { t: "na", label: "Not enough data" };
@@ -155,11 +168,13 @@ function status(hist) {
 // ---- views ----
 function render() {
   document.body.style.overflow = (tab === "body" && bodySel) ? "hidden" : "";
-  const app = document.getElementById("app"); app.replaceChildren();
-  ({ today: viewToday, body: viewBody, progress: viewProgress, history: viewHistory, social: Community.view, settings: viewSettings })[tab](app);
   const tabs = document.getElementById("tabs"); tabs.replaceChildren();
   for (const [k, l] of [["today", "Workout"], ["body", "Body"], ["progress", "Progress"], ["history", "History"], ["social", "Social"], ["settings", "Settings"]])
     tabs.append(h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; bodySel = null; render(); window.scrollTo(0, 0); } }, l));
+  const app = document.getElementById("app"); app.replaceChildren();
+  // If a view crashes (e.g. on damaged data), keep the tab bar and Settings usable so a backup can still be exported or restored.
+  try { ({ today: viewToday, body: viewBody, progress: viewProgress, history: viewHistory, social: Community.view, settings: viewSettings })[tab](app); }
+  catch (e) { console.error(e); app.append(h("div", { class: "card" }, h("p", {}, "Something went wrong showing this page. Your data has not been changed."), h("div", { class: "dim" }, String(e && e.message || e)))); }
 }
 
 function viewToday(app) {
@@ -178,9 +193,15 @@ function viewToday(app) {
         } }, "Start workout")));
     const last = state.sessions.filter(x => x.done).sort((a, b) => b.date - a.date)[0];
     if (last) app.append(h("p", { class: "dim" }, "Last workout: " + fmtDate(last.date) + ", " + last.entries.length + " exercises."));
+    const since = state.sessions.filter(x => x.done && (x.endedAt || x.date) > (state.lastBackup || 0)).length;
+    if (since >= 5 || (since >= 1 && Date.now() - (state.lastBackup || 0) > 14 * 864e5)) app.append(h("div", { class: "card", style: "border-color:var(--warn)" },
+      h("strong", {}, "Back up your data"),
+      h("p", { class: "dim" }, state.lastBackup ? "Last backup: " + fmtDate(state.lastBackup) + ". " + since + " workouts since then are only on this phone." : "You have never exported a backup. If Safari data is cleared, your workouts are lost."),
+      h("button", { class: "primary", onclick: exportBackup }, "Export backup")));
     return;
   }
   app.append(h("h1", {}, "Workout"),
+    s.editing ? h("div", { class: "card", style: "border-color:var(--warn)" }, "Editing a past workout. Changes save as you type. Cancel edit puts it back as it was.") : null,
     h("div", { class: "card" }, h("div", { class: "dim" }, "Date and time of this workout"),
       h("input", { type: "datetime-local", value: toInput(s.date), max: toInput(Date.now()), onchange: ev => {
         const t = new Date(ev.target.value).getTime();
@@ -196,12 +217,19 @@ function viewToday(app) {
     h("div", { class: "card" }, h("div", { class: "dim" }, "Session notes (general thoughts)"),
       h("textarea", { rows: 3, placeholder: "How did the session go?", oninput: ev => { s.note = ev.target.value; save(); } }, s.note || "")),
     h("div", { class: "row" },
-      h("button", { class: "grow", onclick: () => { if (confirm(T("Discard this workout?"))) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Discard"),
+      s.editing
+        ? h("button", { class: "grow", onclick: () => { if (confirm(T("Undo your changes to this workout?"))) { const o = JSON.parse(s.editing); Object.keys(s).forEach(k => delete s[k]); Object.assign(s, o); save(); tab = "history"; render(); } } }, "Cancel edit")
+        : h("button", { class: "grow", onclick: () => { if (confirm(T("Discard this workout?"))) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Discard"),
       h("button", { class: "grow", onclick: () => {
         s.entries.forEach(e => e.sets = e.sets.filter(x => e1rm(x) != null || (e.uni && e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null)));
         s.entries = s.entries.filter(e => e.sets.length);
+        if (!s.entries.length && !(s.note || "").trim()) {
+          if (!confirm(T("Nothing was logged. Delete this empty workout?"))) return;
+          state.sessions = state.sessions.filter(x => x !== s); save(); render(); return;
+        }
+        delete s.editing;
         s.done = true; s.endedAt = s.date > Date.now() - 3 * 36e5 ? Date.now() : s.date; save(); Community.onFinish(s); tab = "history"; render();
-      } }, "Finish workout")));
+      } }, s.editing ? "Save changes" : "Finish workout")));
 }
 
 function entryCard(s, en, i) {
@@ -215,7 +243,7 @@ function entryCard(s, en, i) {
       h("button", { class: "ghost small", "aria-label": "Remove set", onclick: () => { en.sets.splice(j, 1); save(); render(); } }, "✕"));
     if (en.uni) grid.append(h("div", { class: "n" }, sideLbl("R")), mk("rw", "decimal"), mk("rr", "numeric"), mk("rrir", "numeric"), h("div"));
   });
-  return h("div", { class: "card" },
+  return h("div", { class: "card", "data-entry": i },
     h("div", { class: "row" },
       h("div", { class: "grow" }, h("strong", {}, ex.name), h("div", { class: "dim" }, ex.group + (en.uni ? " · one side at a time" : ""))),
       h("button", { class: "small", onclick: () => pickExercise(id => { en.ex = id; save(); render(); }) }, "Swap"),
@@ -237,6 +265,9 @@ function entryCard(s, en, i) {
       if (!en.sets.length && prev) { const pl = prev.sets.filter(x => x.side !== "R").slice(-1)[0] || {}, pr = prev.sets.filter(x => x.side === "R").slice(-1)[0] || pl; Object.assign(base, { w: pl.w ?? "", r: pl.r ?? "", rir: pl.rir ?? "" }); if (en.uni) Object.assign(base, { rw: pr.w ?? "", rr: pr.r ?? "", rrir: pr.rir ?? "" }); }
       else if (en.uni) Object.assign(base, { rw: l.rw ?? "", rr: l.rr ?? "", rrir: l.rrir ?? "" });
       en.sets.push(base); save(); render();
+      // Keep the keyboard up: focus the new set's weight box (same tap, so iOS allows it).
+      const ins = document.querySelectorAll(`[data-entry="${i}"] .sets input`), f = ins[(en.sets.length - 1) * (en.uni ? 6 : 3)];
+      if (f) { f.focus(); f.select(); }
     } }, "+ Add set"));
 }
 
@@ -279,12 +310,13 @@ function viewProgress(app) {
       groups.map(g => h("option", { value: g, selected: g === progressGroup }, g))),
     h("div", { class: "dim", style: "margin:8px 0" }, "Based on estimated 1RM of your best set each session (weight × (1 + (reps + RIR) / 30)). Rep ranges above about 10 make this less accurate."));
   for (const k of used.filter(k => groupOf(k) === progressGroup)) {
-    const id = k.split("|")[0], hist = historyFor(id, null, k.endsWith("|u")), st = status(hist);
+    const id = k.split("|")[0], hist = progressFor(id, null, k.endsWith("|u")), st = status(hist);
     app.append(h("div", { class: "card" },
       h("div", { class: "row" }, h("strong", { class: "grow" }, exById(id).name + (k.endsWith("|u") ? " (one side)" : "")), h("span", { class: "flag " + st.t }, st.label)),
+      hist.reps ? h("div", { class: "dim" }, "Bodyweight: scored by reps + RIR of your best set.") : null,
       chart(hist),
-      h("table", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Best set"), h("th", {}, "Est. 1RM"), h("th", {}, "Sets")),
-        hist.slice().reverse().map(x => h("tr", {}, h("td", {}, fmtDate(x.date)), h("td", {}, `${x.best.w} × ${x.best.r}` + (x.best.rir ? " @" + x.best.rir : "") + (x.best.side ? " " + sideLbl(x.best.side) : "")), h("td", {}, x.e1.toFixed(1)), h("td", {}, String(x.n)))))));
+      h("table", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Best set"), h("th", {}, hist.reps ? "Reps + RIR" : "Est. 1RM"), h("th", {}, "Sets")),
+        hist.slice().reverse().map(x => h("tr", {}, h("td", {}, fmtDate(x.date)), h("td", {}, `${x.best.w} × ${x.best.r}` + (x.best.rir ? " @" + x.best.rir : "") + (x.best.side ? " " + sideLbl(x.best.side) : "")), h("td", {}, hist.reps ? String(x.e1) : x.e1.toFixed(1)), h("td", {}, String(x.n)))))));
   }
 }
 
@@ -296,7 +328,7 @@ function chart(hist) {
   const ys = hist.map(x => x.e1), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.2 || 1;
   const y0 = lo - pad, y1 = hi + pad, n = hist.length;
   const X = i => P + (W - 2 * P) * i / (n - 1), Y = v => H - B - (H - B - 24) * (v - y0) / (y1 - y0);
-  mk("text", { x: 2, y: 14, fill: "#8d97a5", "font-size": 11 }, "est. 1RM " + y1.toFixed(0));
+  mk("text", { x: 2, y: 14, fill: "#8d97a5", "font-size": 11 }, (hist.reps ? "reps " : "est. 1RM ") + y1.toFixed(0));
   mk("polyline", { points: hist.map((x, i) => X(i) + "," + Y(x.e1)).join(" "), fill: "none", stroke: "#ff4d4d", "stroke-width": 3 });
   const lbl = fmtDate;
   const step = Math.ceil(n / 6);
@@ -339,7 +371,7 @@ function muscleLoad() {
   const now = Date.now(), W = state.windowH, out = {};
   for (const m in MUSCLE_NAMES) out[m] = { v: 0, last: null, sets: 0 };
   for (const s of state.sessions) {
-    const t = s.done ? (s.endedAt || s.date) : now, rem = Math.max(0, 1 - (now - t) / 36e5 / W);
+    const t = s.done || s.editing ? (s.endedAt || s.date) : now, rem = Math.max(0, 1 - (now - t) / 36e5 / W);
     for (const en of s.entries) {
       const ex = musclesFor(en), n = setCount(en); if (!n) continue;
       for (const [list, w] of [[ex.primary || [], 1], [ex.secondary || [], state.secW]]) for (const m of list) {
@@ -434,7 +466,7 @@ function viewHistory(app) {
     h("div", { class: "row" }, h("strong", { class: "grow" }, new Date(s.date).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })),
       h("button", { class: "small", onclick: () => {
         if (current()) { alert(T("Finish or discard the workout in progress first.")); return; }
-        s.done = false; save(); tab = "today"; render();
+        s.editing = JSON.stringify(s); s.done = false; save(); tab = "today"; render();
       } }, "Edit"),
       h("button", { class: "small ghost", onclick: () => { if (confirm(T("Delete this workout permanently?"))) { state.sessions = state.sessions.filter(x => x !== s); save(); render(); } } }, "Delete")),
     s.entries.map(e => h("div", { class: "last" }, h("span", { style: "color:var(--text)" }, exById(e.ex).name + (e.uni ? " (one side)" : "") + (ANGLE_RULES[e.ex] ? " " + (e.angle ?? ANGLE_DEFAULT) + "°" : "")), ": " + expand(e).map(fmtSet).join(", "),
@@ -443,16 +475,33 @@ function viewHistory(app) {
       h("textarea", { rows: 3, placeholder: "How did the session go?", oninput: ev => { s.note = ev.target.value; save(); } }, s.note || ""))));
 }
 
-function download(name, text, type) {
+// On iPhone the share sheet ("Save to Files") is more reliable than a download link in a home-screen app.
+async function download(name, text, type) {
+  try {
+    const file = new File([text], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return true; }
+  } catch (e) { if (e && e.name === "AbortError") return false; }
   const a = h("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
-  document.body.append(a); a.click(); a.remove();
+  document.body.append(a); a.click(); a.remove(); return true;
+}
+async function exportBackup() {
+  const d = new Date(), name = `workout-backup-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.json`;
+  if (await download(name, JSON.stringify(state), "application/json")) { state.lastBackup = Date.now(); save(); render(); }
 }
 function viewSettings(app) {
   app.append(h("h1", {}, "Settings"),
     h("div", { class: "card" }, h("h2", {}, "Language"),
       h("select", { onchange: ev => { state.lang = ev.target.value; save(); render(); } }, [["en", "English"], ["it", "Italiano"]].map(([v, l]) => h("option", { value: v, selected: v === state.lang }, l))),
       h("h2", {}, "Unit"),
-      h("select", { onchange: ev => { state.unit = ev.target.value; save(); } }, ["kg", "lb"].map(u => h("option", { value: u, selected: u === state.unit }, u))),
+      h("select", { onchange: ev => {
+        const to = ev.target.value, f = to === "lb" ? 2.20462 : 1 / 2.20462;
+        const logged = state.sessions.some(x => x.entries.some(e => e.sets.length));
+        if (logged) {
+          const conv = confirm(T("Convert all logged weights to the new unit?") + "\n\n" + T("OK converts them (100 kg becomes 220.5 lb). Cancel keeps the numbers as they are and only changes the label."));
+          if (conv) state.sessions.forEach(x => x.entries.forEach(e => e.sets.forEach(st => ["w", "rw"].forEach(k => { const v = num(st[k]); if (v != null) st[k] = String(Math.round(v * f * 10) / 10); }))));
+        }
+        state.unit = to; save(); render();
+      } }, ["kg", "lb"].map(u => h("option", { value: u, selected: u === state.unit }, u))),
       h("h2", {}, "Stall after N sessions without a new best"),
       h("input", { type: "number", inputmode: "numeric", min: 2, max: 10, value: state.stallN, onchange: ev => { state.stallN = Math.max(2, Math.min(10, parseInt(ev.target.value) || 3)); save(); } })),
     h("div", { class: "card" }, h("h2", {}, "Body diagram: recovery window (hours)"),
@@ -462,17 +511,23 @@ function viewSettings(app) {
     h("div", { class: "card" }, h("h2", {}, "Backup"),
       h("p", { class: "dim" }, "Your data lives only in this browser. Clearing Safari data or deleting the app erases it. Export a backup regularly."),
       h("div", { class: "row" },
-        h("button", { class: "primary grow", onclick: () => download("workout-backup-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(state), "application/json") }, "Export backup"),
+        h("button", { class: "primary grow", onclick: exportBackup }, "Export backup"),
         h("button", { class: "grow", onclick: exportCsv }, "Export CSV")),
       h("div", { style: "height:8px" }),
-      h("button", { onclick: () => h2import() }, "Restore from backup")),
+      h("button", { onclick: () => h2import() }, "Restore from backup"),
+      localStorage.getItem(KEY + ".before-restore") ? h("button", { style: "margin-top:8px", onclick: () => {
+        if (!confirm(T("Go back to the data you had before the last restore?"))) return;
+        state = load.call(null, localStorage.getItem(KEY + ".before-restore")); localStorage.removeItem(KEY + ".before-restore"); save(); render();
+      } }, "Undo last restore") : null,
+      h("p", { class: "dim" }, state.lastBackup ? "Last backup: " + fmtDate(state.lastBackup) : "No backup exported yet.")),
     h("p", { class: "dim" }, "App version: " + BUILD));
 }
+const localDay = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 function exportCsv() {
   const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
   const rows = [["date", "exercise", "group", "set", "weight_" + state.unit, "reps", "rir", "side", "exercise_note", "session_note"]];
   state.sessions.filter(s => s.done).sort((a, b) => a.date - b.date).forEach(s => s.entries.forEach(e => (e.uni ? e.sets.flatMap((x, i) => [[i + 1, x.w, x.r, x.rir, "L"], [i + 1, x.rw, x.rr, x.rrir, "R"]]) : e.sets.map((x, i) => [i + 1, x.w, x.r, x.rir, ""]))
-    .filter(r => r[1] !== "" && r[1] != null || r[2] !== "" && r[2] != null).forEach(r => rows.push([new Date(s.date).toISOString().slice(0, 10), exById(e.ex).name, exById(e.ex).group, ...r, e.note || "", s.note || ""]))));
+    .filter(r => r[1] !== "" && r[1] != null || r[2] !== "" && r[2] != null).forEach(r => rows.push([localDay(s.date), exById(e.ex).name, exById(e.ex).group, ...r, e.note || "", s.note || ""]))));
   download("workout-log.csv", rows.map(r => r.map(q).join(",")).join("\n"), "text/csv");
 }
 function h2import() {
@@ -481,8 +536,15 @@ function h2import() {
     try {
       const d = JSON.parse(await inp.files[0].text());
       if (!d || !Array.isArray(d.sessions)) throw new Error("bad");
-      if (!confirm(T("Replace ALL current data with this backup?"))) return;
-      state = { unit: d.unit || "kg", stallN: d.stallN || 3, windowH: d.windowH || 72, migrated72: true, secW: d.secW ?? 0.5, mOverride: d.mOverride || {}, lang: d.lang || "en", sessions: d.sessions, custom: d.custom || [] }; save(); render();
+      const okSet = x => x && typeof x === "object";
+      const okSession = s => s && typeof s.id === "string" && isFinite(s.date) && Array.isArray(s.entries) && s.entries.every(e => e && typeof e.ex === "string" && Array.isArray(e.sets) && e.sets.every(okSet));
+      if (!d.sessions.every(okSession) || (d.custom != null && !Array.isArray(d.custom))) throw new Error("bad");
+      const n = d.sessions.filter(s => s.done).length;
+      if (!confirm(T("Replace ALL current data with this backup?") + "\n\n" + n + " " + T("workouts in the backup.") + " " + T("Your current data is kept so you can undo this in Settings."))) return;
+      localStorage.setItem(KEY + ".before-restore", JSON.stringify(state));
+      state = { unit: d.unit === "lb" ? "lb" : "kg", stallN: Math.max(2, Math.min(10, parseInt(d.stallN) || 3)), windowH: Math.max(12, Math.min(168, parseInt(d.windowH) || 72)), migrated72: true,
+        secW: isFinite(d.secW) ? Math.max(0, Math.min(1, +d.secW)) : 0.5, mOverride: d.mOverride && typeof d.mOverride === "object" ? d.mOverride : {}, lang: d.lang === "it" ? "it" : "en",
+        sessions: d.sessions, custom: d.custom || [], lastBackup: d.lastBackup || null }; save(); render();
     } catch (e) { alert(T("That file is not a valid backup.")); }
   });
   inp.click();

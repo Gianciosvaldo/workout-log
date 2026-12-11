@@ -1,4 +1,4 @@
-const CACHE = "workout-log-v5";
+const CACHE = "workout-log-v6";
 const FILES = ["./", "index.html", "exercises.js", "body.js", "i18n.js", "muscleinfo.js", "community.js", "manifest.json", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

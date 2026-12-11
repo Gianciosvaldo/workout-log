@@ -185,3 +185,22 @@ Object.assign(IT, {
   "Only people who logged this exercise appear here.": "Qui compare solo chi ha registrato questo esercizio.",
 });
 IT_RULES.push([/^(\d+) min ago$/, (m, n) => `${n} min fa`]);
+// stress-test fixes (backup reminder, edit/cancel, unit conversion, restore, bodyweight progress)
+Object.assign(IT, {
+  "Something went wrong showing this page. Your data has not been changed.": "Si è verificato un errore nel mostrare questa pagina. I tuoi dati non sono stati modificati.",
+  "Back up your data": "Fai un backup dei tuoi dati",
+  "You have never exported a backup. If Safari data is cleared, your workouts are lost.": "Non hai mai esportato un backup. Se i dati di Safari vengono cancellati, perdi i tuoi allenamenti.",
+  "Editing a past workout. Changes save as you type. Cancel edit puts it back as it was.": "Stai modificando un allenamento passato. Le modifiche si salvano mentre scrivi. Annulla modifica lo riporta com'era.",
+  "Undo your changes to this workout?": "Annullare le modifiche a questo allenamento?", "Cancel edit": "Annulla modifica",
+  "Nothing was logged. Delete this empty workout?": "Non hai registrato nulla. Eliminare questo allenamento vuoto?",
+  "Convert all logged weights to the new unit?": "Convertire tutti i pesi registrati nella nuova unità?",
+  "OK converts them (100 kg becomes 220.5 lb). Cancel keeps the numbers as they are and only changes the label.": "OK li converte (100 kg diventano 220,5 lb). Annulla lascia i numeri come sono e cambia solo l'etichetta.",
+  "Go back to the data you had before the last restore?": "Tornare ai dati che avevi prima dell'ultimo ripristino?", "Undo last restore": "Annulla ultimo ripristino",
+  "No backup exported yet.": "Nessun backup esportato.", "workouts in the backup.": "allenamenti nel backup.",
+  "Your current data is kept so you can undo this in Settings.": "I dati attuali vengono conservati, così puoi annullare da Impostazioni.",
+  "Bodyweight: scored by reps + RIR of your best set.": "Corpo libero: valutato con ripetizioni + RIR della serie migliore.", "Reps + RIR": "Rip + RIR", "Save changes": "Salva modifiche",
+});
+IT_RULES.push(
+  [/^Last backup: (.*?)\. (\d+) workouts since then are only on this phone\.$/, (m, d, n) => `Ultimo backup: ${d}. ${n} allenamenti da allora sono solo su questo telefono.`],
+  [/^Last backup: (.*)$/, (m, d) => `Ultimo backup: ${d}`],
+  [/^est\. 1RM (\d+)$/, (m, n) => `1RM stim. ${n}`], [/^reps (\d+)$/, (m, n) => `rip ${n}`]);
