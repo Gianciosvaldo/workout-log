@@ -50,6 +50,12 @@ details.notes summary{color:var(--dim);font-size:14px;padding:6px 0}
 .chip.p{background:#4a1f1f;color:#ff9a9a}
 .chip.s{background:#262d37;color:var(--dim)}
 .muscles .lab{font-size:12px;color:var(--dim);margin-right:6px}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end}
+.gsheet{background:#171c23;width:100%;max-width:640px;margin:0 auto;max-height:66vh;overflow-y:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;border-top:1px solid var(--line);padding:14px 14px calc(26px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+.gsheet h3{margin:0;font-size:18px}
+.gsheet p{margin:4px 0 8px;font-size:14px;line-height:1.4}
+.gsheet .head{padding:8px 0;border-top:1px solid var(--line)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 th{color:var(--dim);font-weight:500;font-size:12px}
@@ -61,10 +67,11 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 <script src="exercises.js"></script>
 <script src="body.js"></script>
 <script src="i18n.js"></script>
+<script src="muscleinfo.js"></script>
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 library-2";
+const BUILD = "2026-12-11 body-sheet";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -147,11 +154,12 @@ function status(hist) {
 
 // ---- views ----
 function render() {
+  document.body.style.overflow = (tab === "body" && bodySel) ? "hidden" : "";
   const app = document.getElementById("app"); app.replaceChildren();
   ({ today: viewToday, body: viewBody, progress: viewProgress, history: viewHistory, social: Community.view, settings: viewSettings })[tab](app);
   const tabs = document.getElementById("tabs"); tabs.replaceChildren();
   for (const [k, l] of [["today", "Workout"], ["body", "Body"], ["progress", "Progress"], ["history", "History"], ["social", "Social"], ["settings", "Settings"]])
-    tabs.append(h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; render(); window.scrollTo(0, 0); } }, l));
+    tabs.append(h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; bodySel = null; render(); window.scrollTo(0, 0); } }, l));
 }
 
 function viewToday(app) {
@@ -259,6 +267,7 @@ function pickExercise(cb) {
 }
 
 let progressGroup = null;
+let bodySel = null;
 function viewProgress(app) {
   app.append(h("h1", {}, "Progress"));
   const used = [...new Set(state.sessions.filter(s => s.done).flatMap(s => s.entries.map(e => e.ex + "|" + (e.uni ? "u" : "b"))))];
@@ -347,14 +356,19 @@ function loadColor(v) {
   const c = t <= 0 ? W0 : t < 0.5 ? L(W0, D, t * 2) : L(D, B, (t - 0.5) * 2);
   return `rgb(${c.join(",")})`;
 }
-function bodySvg(shapes, load, title) {
+function bodySvg(shapes, load, title, sel) {
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 200 392");
   const mk = (p, t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); p.append(n); return n; };
   mk(svg, "circle", { cx: 100, cy: 30, r: 17, fill: "#222a34", stroke: "#3a4452" }); mk(svg, "rect", { x: 92, y: 44, width: 16, height: 18, fill: "#222a34" });
   const grp = mirror => mk(svg, "g", mirror ? { transform: "translate(200 0) scale(-1 1)" } : {});
   for (const mirror of [false, true]) { const g = grp(mirror); SIL.forEach(d => mk(g, "path", { d, fill: "#222a34", stroke: "#3a4452", "stroke-width": 1 })); }
   for (const mirror of [false, true]) { const g = grp(mirror);
-    shapes.forEach(([m, t, a]) => mk(g, t, Object.assign({ fill: loadColor(load[m].v), stroke: "#11151a", "stroke-width": 1 }, a))); }
+    shapes.forEach(([m, t, a]) => {
+      const gr = MUSCLE_TO_GROUP[m], on = sel && gr === sel, off = sel && gr !== sel;
+      const n = mk(g, t, Object.assign({ fill: loadColor(load[m].v), "fill-opacity": off ? 0.25 : 1, stroke: on ? "#ffffff" : "#11151a", "stroke-width": on ? 1.6 : 1 }, a));
+      n.style.cursor = "pointer"; n.setAttribute("role", "button"); n.setAttribute("aria-label", MUSCLE_NAMES[m] || m);
+      n.addEventListener("click", () => { bodySel = gr ? gr.id : null; render(); });
+    }); }
   mk(svg, "text", { x: 100, y: 388, "text-anchor": "middle", fill: "#8d97a5", "font-size": 11 }, title);
   return svg;
 }
@@ -374,10 +388,33 @@ function editMuscles(id) {
       h("button", { class: "ghost", onclick: () => modal.remove() }, "Cancel")), rows));
   document.body.append(modal);
 }
+function agoText(last, now) {
+  if (last == null) return "never";
+  const hrs = (now - last) / 36e5;
+  return hrs < state.windowH ? Math.round(hrs) + " h ago" : Math.floor(hrs / 24) + " d ago";
+}
+function groupSheet(gr, load) {
+  const now = Date.now(), close = () => { bodySel = null; render(); };
+  const lastAny = Math.max(-1, ...gr.muscles.map(m => load[m].last ?? -1));
+  const stat = (o) => h("div", { class: "dim" }, h("span", {}, "Last trained"), ": ", h("span", {}, agoText(o.last, now)), " · ", h("span", {}, "Weighted sets"), ": " + (o.sets ? o.sets.toFixed(1) : "0"));
+  const total = { last: lastAny < 0 ? null : lastAny, sets: gr.muscles.reduce((t, m) => t + load[m].sets, 0) };
+  const heads = Object.keys(gr.heads).length ? [h("h2", {}, "Heads and regions"), ...gr.muscles.map(m => h("div", { class: "head" },
+    h("strong", {}, MUSCLE_NAMES[m]), h("p", {}, gr.heads[m] || ""), stat(load[m])))] : [];
+  const cands = allEx().map((e, i) => { const x = exById(e.id); return { x, i, sc: (x.primary || []).filter(m => gr.muscles.includes(m)).length }; })
+    .filter(c => c.sc > 0).sort((a, b) => b.sc - a.sc || a.i - b.i).slice(0, 4);
+  return h("div", { class: "sheet-backdrop", onclick: close },
+    h("div", { class: "gsheet", onclick: ev => ev.stopPropagation() },
+      h("div", { class: "row" }, h("h3", { class: "grow" }, gr.name), h("button", { class: "ghost", "aria-label": "Close", onclick: close }, "✕")),
+      stat(total),
+      h("h2", {}, "Main function"), h("p", {}, gr.fn),
+      heads,
+      h("h2", {}, "Exercises that target it"),
+      cands.length ? cands.map(c => h("div", { class: "item" }, h("div", {}, c.x.name), h("div", { class: "dim" }, c.x.group))) : h("p", { class: "dim" }, "No match.")));
+}
 function viewBody(app) {
-  const load = muscleLoad(), now = Date.now();
+  const load = muscleLoad(), now = Date.now(), sel = MUSCLE_GROUPS.find(g => g.id === bodySel) || null;
   app.append(h("h1", {}, "Body"),
-    h("div", { class: "card" }, h("div", { class: "row" }, bodySvg(FRONT, load, "FRONT"), bodySvg(BACK, load, "BACK")),
+    h("div", { class: "card" }, h("div", { class: "row" }, bodySvg(FRONT, load, "FRONT", sel), bodySvg(BACK, load, "BACK", sel)),
       h("div", { class: "row", style: "margin-top:8px;justify-content:center" }, [0, 2, 4].map(v => h("span", { class: "dim", style: "display:flex;gap:4px;align-items:center" },
         h("span", { style: `width:14px;height:14px;border-radius:4px;background:${loadColor(v)};display:inline-block` }), ["rested", "some", "heavy"][v / 2]))),
       h("div", { class: "dim", style: "margin-top:8px" }, `Each set adds to its muscles (secondary muscles count ${state.secW}) and fades to white over ${state.windowH} hours. White means not trained in that window, so ready again. These credits are estimates.`)),
@@ -386,6 +423,7 @@ function viewBody(app) {
     h("div", { class: "card" }, h("table", {}, h("tr", {}, h("th", {}, "Muscle"), h("th", {}, "Last trained"), h("th", {}, "Weighted sets in window")),
       Object.keys(MUSCLE_NAMES).map(m => { const o = load[m], hrs = o.last == null ? null : (now - o.last) / 36e5;
         return h("tr", {}, h("td", {}, MUSCLE_NAMES[m]), h("td", {}, hrs == null ? "never" : hrs < state.windowH ? Math.round(hrs) + " h ago" : Math.floor(hrs / 24) + " d ago"), h("td", {}, o.sets ? o.sets.toFixed(1) : "0")); }))));
+  if (sel) app.append(groupSheet(sel, load));
 }
 
 function viewHistory(app) {
