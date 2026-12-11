@@ -50,7 +50,7 @@ details.notes summary{color:var(--dim);font-size:14px;padding:6px 0}
 .chip.p{background:#4a1f1f;color:#ff9a9a}
 .chip.s{background:#262d37;color:var(--dim)}
 .muscles .lab{font-size:12px;color:var(--dim);margin-right:6px}
-.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end}
 .gsheet{background:#171c23;width:100%;max-width:640px;margin:0 auto;max-height:66vh;overflow-y:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;border-top:1px solid var(--line);padding:14px 14px calc(26px + env(safe-area-inset-bottom));animation:up .18s ease-out}
 .gsheet h3{margin:0;font-size:18px}
 .gsheet p{margin:4px 0 8px;font-size:14px;line-height:1.4}
@@ -77,7 +77,7 @@ input.odd{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 transfer-code";
+const BUILD = "2026-12-11 copy-fix";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -802,17 +802,29 @@ function unb64(b) { const bin = atob(b); const bytes = new Uint8Array(bin.length
 async function transferCopy() {
   const auth = Community.exportAuth();
   const code = TX + b64(JSON.stringify({ v: 1, state, auth }));
-  let copied = false;
-  try { await navigator.clipboard.writeText(code); copied = true; } catch (e) {}
   if (auth) Community.markMoved(); // the profile can only be signed in one place
   const box = h("textarea", { rows: 4, readonly: true, style: "font-size:11px" }, code);
+  const status = h("p", { class: "dim" });
+  const selectAll = () => { box.focus(); box.setSelectionRange(0, code.length); };
+  const tryCopy = async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(code); ok = true; } catch (e) {}
+    if (!ok) { try { box.removeAttribute("readonly"); selectAll(); ok = document.execCommand("copy"); } catch (e) {} box.setAttribute("readonly", ""); }
+    status.textContent = T(ok ? "Copied. Now open the other app (e.g. the home-screen icon), go to Settings → Paste transfer code." : "Copying didn't work here. Use Share → Copy, or hold on the text, Select All, Copy.");
+  };
   const back = h("div", { class: "sheet-backdrop", onclick: ev => { if (ev.target === back) back.remove(); } },
-    h("div", { class: "gsheet" }, h("div", { class: "row" }, h("h3", { class: "grow" }, copied ? "Transfer code copied" : "Copy this transfer code"), h("button", { class: "ghost", "aria-label": "Close", onclick: () => { back.remove(); render(); } }, "✕")),
-      h("p", {}, copied ? "Now open the other app (e.g. the home-screen icon), go to Settings → Paste transfer code." : "Select all the text below and copy it, then open the other app and go to Settings → Paste transfer code."),
-      copied ? null : box,
+    h("div", { class: "gsheet" }, h("div", { class: "row" }, h("h3", { class: "grow" }, "Your transfer code"), h("button", { class: "ghost", "aria-label": "Close", onclick: () => { back.remove(); render(); } }, "✕")),
+      h("p", {}, "Copy this code, then open the other app and go to Settings → Paste transfer code."),
+      box,
+      h("div", { class: "row", style: "margin-top:8px" },
+        h("button", { class: "primary grow", onclick: tryCopy }, "Copy"),
+        navigator.share ? h("button", { class: "grow", onclick: () => navigator.share({ text: code }).catch(() => {}) }, "Share…") : null),
+      status,
       auth ? h("p", { class: "dim" }, "Your community profile moves with it and stops working here.") : null,
       h("p", { class: "dim" }, "Your workouts stay here too, so nothing is lost if you don't paste it.")));
-  document.body.append(back); if (!copied) { box.focus(); box.select(); }
+  document.body.append(back);
+  box.addEventListener("focus", selectAll);
+  tryCopy();
 }
 function transferPaste() {
   const box = h("textarea", { rows: 5, placeholder: "Paste the transfer code here", style: "font-size:12px" });

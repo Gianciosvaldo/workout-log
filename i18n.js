@@ -285,3 +285,11 @@ Object.assign(IT, {
   "Get it from the other app: Settings → Copy transfer code. Workouts already in this app are kept.": "Prendilo dall'altra app: Impostazioni → Copia codice di trasferimento. Gli allenamenti già in questa app vengono mantenuti.",
   "Paste": "Incolla", "Import": "Importa", "Tap and hold in the box, then Paste.": "Tieni premuto nel riquadro, poi Incolla.",
 });
+
+Object.assign(IT, {
+  "Your transfer code": "Il tuo codice di trasferimento",
+  "Copy this code, then open the other app and go to Settings → Paste transfer code.": "Copia questo codice, poi apri l'altra app e vai in Impostazioni → Incolla codice di trasferimento.",
+  "Copy": "Copia", "Share…": "Condividi…",
+  "Copied. Now open the other app (e.g. the home-screen icon), go to Settings → Paste transfer code.": "Copiato. Ora apri l'altra app (es. l'icona nella schermata Home) e vai in Impostazioni → Incolla codice di trasferimento.",
+  "Copying didn't work here. Use Share → Copy, or hold on the text, Select All, Copy.": "La copia non ha funzionato qui. Usa Condividi → Copia, oppure tieni premuto sul testo, Seleziona tutto, Copia.",
+});
