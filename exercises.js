@@ -6,7 +6,7 @@ const TP = "Total Press (Panatta): https://www.panattasport.com/it/fit-evo/total
 const LIBRARY = [
   // CHEST
   ex("bb-bench", "Chest", "Barbell flat bench press", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps", "serratus"]),
-  ex("pec-fly-machine", "Chest", "Plate loaded fly machine", ["chest-sternocostal"], ["chest-clavicular", "delt-front"]),
+  ex("pec-fly-machine", "Chest", "Plate loaded fly machine", ["chest-sternocostal"], ["chest-clavicular"]),
   ex("chest-press-machine", "Chest", "Machine chest press (converging)", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"]),
   ex("tp-3", "Chest", "Total Press, setting 3 (parallel to floor)", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"], TP),
   ex("db-incline", "Chest", "Dumbbell chest press (adjustable incline)", ["chest-clavicular"], ["chest-sternocostal", "delt-front", "triceps"]),
@@ -71,9 +71,9 @@ const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls"
 
 // ---- additions ----
 LIBRARY.push(
-  ex("cable-fly-high-low", "Chest", "Cable chest fly, high to low", ["chest-sternocostal"], ["delt-front"]),
-  ex("cable-fly-mid", "Chest", "Cable chest fly, mid", ["chest-sternocostal"], ["chest-clavicular", "delt-front"]),
-  ex("cable-fly-low-high", "Chest", "Cable chest fly, low to high", ["chest-clavicular"], ["chest-sternocostal", "delt-front"]),
+  ex("cable-fly-high-low", "Chest", "Cable chest fly, high to low", ["chest-sternocostal"], []),
+  ex("cable-fly-mid", "Chest", "Cable chest fly, mid", ["chest-sternocostal"], ["chest-clavicular"]),
+  ex("cable-fly-low-high", "Chest", "Cable chest fly, low to high", ["chest-clavicular"], ["chest-sternocostal"]),
   ex("db-kickback", "Triceps", "Dumbbell kickback", ["triceps-lateral", "triceps-medial"], ["triceps-long", "delt-rear"]),
   ex("crunch", "Abs", "Crunches", ["abs-upper"], ["abs-lower", "obliques"]),
   ex("leg-raise", "Abs", "Leg raises", ["abs-lower"], ["abs-upper"]),
