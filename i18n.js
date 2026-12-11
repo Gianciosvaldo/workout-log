@@ -109,6 +109,7 @@ const IT = {
   "Barbell flat bench press": "Panca piana con bilanciere", "Plate loaded fly machine": "Pectoral machine a dischi", "Machine chest press (converging)": "Chest press machine (convergente)",
   "Total Press, setting 3 (parallel to floor)": "Total Press, posizione 3 (parallela al pavimento)", "Dumbbell chest press (adjustable incline)": "Panca con manubri (inclinazione regolabile)",
   "Smith machine chest press (adjustable incline)": "Panca al multipower (inclinazione regolabile)", "Total Press, setting 2 (40° incline)": "Total Press, posizione 2 (inclinazione 40°)",
+  "Pec deck": "Pec deck", "Dumbbell fly": "Croci con manubri",
   "Cable chest fly, high to low": "Croci ai cavi, dall'alto verso il basso", "Cable chest fly, mid": "Croci ai cavi, a metà altezza", "Cable chest fly, low to high": "Croci ai cavi, dal basso verso l'alto",
   "Dumbbell shoulder press": "Lento avanti con manubri", "Smith machine shoulder press": "Lento avanti al multipower", "Total Press, setting 1 (upright)": "Total Press, posizione 1 (verticale)",
   "Cable lateral raise, standard handle": "Alzate laterali ai cavi, maniglia standard", "Cable lateral raise, cuffed at wrist": "Alzate laterali ai cavi, cavigliera al polso",

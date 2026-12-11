@@ -73,7 +73,9 @@ const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls"
 LIBRARY.push(
   ex("cable-fly-high-low", "Chest", "Cable chest fly, high to low", ["chest-sternocostal"], []),
   ex("cable-fly-mid", "Chest", "Cable chest fly, mid", ["chest-sternocostal"], ["chest-clavicular"]),
-  ex("cable-fly-low-high", "Chest", "Cable chest fly, low to high", ["chest-clavicular"], ["chest-sternocostal"]),
+  ex("cable-fly-low-high", "Chest", "Cable chest fly, low to high", ["chest-clavicular"], []),
+  ex("pec-deck", "Chest", "Pec deck", ["chest-sternocostal"], ["chest-clavicular"]),
+  ex("db-fly", "Chest", "Dumbbell fly", ["chest-sternocostal"], ["chest-clavicular"]),
   ex("db-kickback", "Triceps", "Dumbbell kickback", ["triceps-lateral", "triceps-medial"], ["triceps-long", "delt-rear"]),
   ex("crunch", "Abs", "Crunches", ["abs-upper"], ["abs-lower", "obliques"]),
   ex("leg-raise", "Abs", "Leg raises", ["abs-lower"], ["abs-upper"]),
