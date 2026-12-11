@@ -50,7 +50,7 @@ const Community = (() => {
   function allBests() {
     const out = {}, lib = libIds();
     state.sessions.filter(s => s.done).forEach(s => s.entries.forEach(e => {
-      if (!lib.has(e.ex)) return;
+      if (!lib.has(e.ex) || isTimed(e.ex)) return;
       expand(e).filter(shareable).forEach(x => {
         const k = exKey(e.ex, e.uni), v = e1rm(x);
         if (!out[k] || v > out[k].e1) out[k] = { e1: v, w: num(x.w), r: num(x.r) };
@@ -95,7 +95,7 @@ const Community = (() => {
     const lib = libIds(), prs = [];
     const share = !s.prShared && s.date > Date.now() - 7 * 864e5; s.prShared = true; save();
     s.entries.forEach(e => {
-      if (!lib.has(e.ex)) return;
+      if (!lib.has(e.ex) || isTimed(e.ex)) return;
       if (!share) return;
       const prev = historyFor(e.ex, s.id, e.uni).map(x => ({ e1: Math.max(-Infinity, ...x.sets.filter(shareable).map(e1rm)) })).filter(x => isFinite(x.e1)); if (!prev.length) return;
       const before = Math.max(...prev.map(x => x.e1));

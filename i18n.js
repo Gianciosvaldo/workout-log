@@ -217,3 +217,22 @@ Object.assign(IT, {
   "This exercise is in your history, so it will be removed from the exercise list but kept in past workouts.": "Questo esercizio è nel tuo storico: verrà tolto dall'elenco ma resterà negli allenamenti passati.",
 });
 IT["Only people who logged this exercise and used the app in the last 60 days appear here."] = "Qui compare solo chi ha registrato questo esercizio e ha usato l'app negli ultimi 60 giorni.";
+// new features: rest timer, bodyweight, timed holds, templates, weekly volume
+Object.assign(IT, {
+  "Rest": "Recupero", "Rest over": "Recupero finito", "Optional features": "Funzioni facoltative",
+  "Rest timer (starts when you tap + Add set)": "Timer di recupero (parte quando tocchi + Aggiungi serie)", "Rest time (seconds)": "Tempo di recupero (secondi)",
+  "Track bodyweight (counted in pull-ups, chin-ups, dips and push-ups)": "Registra il peso corporeo (conteggiato in trazioni, dip e piegamenti)",
+  "Optional. Used for pull-ups, dips and push-ups.": "Facoltativo. Usato per trazioni, dip e piegamenti.", "Bodyweight": "Peso corporeo",
+  "Timed hold: scored by your longest hold.": "Tenuta a tempo: valutata con la tenuta più lunga.", "Seconds": "Secondi", "sec": "sec",
+  "Timed hold (log seconds instead of reps)": "Tenuta a tempo (registra secondi invece di ripetizioni)",
+  "Start from a template": "Inizia da un modello", "Delete this template?": "Eliminare questo modello?",
+  "Template name (e.g. Push day)": "Nome del modello (es. Giorno spinta)", "Save exercises as a template": "Salva gli esercizi come modello",
+  "Saved. It appears on the Workout screen when no workout is running.": "Salvato. Compare nella schermata Allenamento quando non c'è un allenamento in corso.",
+  "Weekly volume (last 7 days)": "Volume settimanale (ultimi 7 giorni)",
+});
+IT_RULES.push(
+  [/^Last: ([\d.,]+) (kg|lb)\. Leave empty to reuse it\.$/, (m, v, u) => `Ultimo: ${v} ${u}. Lascia vuoto per riusarlo.`],
+  [/^Bodyweight \((kg|lb)\)$/, (m, u) => `Peso corporeo (${u})`], [/^Latest: (.*)$/, (m, v) => `Ultimo: ${v}`],
+  [/^Includes (\d+)% of your bodyweight \(the share this exercise usually moves\)\.$/, (m, n) => `Include il ${n}% del tuo peso corporeo (la quota che questo esercizio sposta di solito).`],
+  [/^Hard sets per muscle\. Many programs aim for about 10 to 20 a week \(shaded band\)\. Secondary muscles count ([\d.]+)\.$/, (m, a) => `Serie allenanti per muscolo. Molti programmi puntano a circa 10-20 a settimana (fascia evidenziata). I muscoli secondari contano ${a}.`],
+  [/^Rest (\d+:\d\d)$/, (m, t) => `Recupero ${t}`], [/^Rest over (\+\d+:\d\d)$/, (m, t) => `Recupero finito ${t}`]);
