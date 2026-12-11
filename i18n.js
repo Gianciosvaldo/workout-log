@@ -41,7 +41,7 @@ const IT = {
   "To log a different day instead, press Cancel, tap Finish workout, then Start workout.": "Per registrare invece un altro giorno, premi Annulla, tocca Termina allenamento, poi Inizia allenamento.",
   // groups
   "Chest": "Petto", "Shoulders": "Spalle", "Triceps": "Tricipiti", "Biceps": "Bicipiti", "Vertical pulls": "Trazioni verticali", "Rows": "Rematori", "Abs": "Addominali",
-  "Quads": "Quadricipiti", "Hamstrings": "Femorali", "Glutes": "Glutei", "Calves": "Polpacci", "Deadlifts": "Stacchi",
+  "Quads": "Quadricipiti", "Hamstrings": "Femorali", "Glutes": "Glutei", "Calves": "Polpacci", "Deadlifts": "Stacchi", "Traps": "Trapezi",
   // muscles
   "Chest, upper (clavicular)": "Petto alto (clavicolare)", "Chest, mid/lower (sternocostal)": "Petto medio/basso (sternocostale)", "Front delts": "Deltoidi anteriori", "Side delts": "Deltoidi laterali", "Rear delts": "Deltoidi posteriori",
   "Triceps, long head": "Tricipite, capo lungo", "Triceps, lateral head": "Tricipite, capo laterale", "Triceps, medial head": "Tricipite, capo mediale",

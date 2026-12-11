@@ -67,7 +67,7 @@ const LIBRARY = [
   ex("calf-seated", "Calves", "Seated calf raise", ["calves"]),
   ex("calf-standing", "Calves", "Standing calf raise", ["calves"]),
 ];
-const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls", "Rows", "Abs", "Quads", "Hamstrings", "Glutes", "Calves", "Deadlifts"];
+const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls", "Rows", "Abs", "Quads", "Hamstrings", "Glutes", "Calves", "Deadlifts", "Traps"];
 
 // ---- additions ----
 LIBRARY.push(
@@ -84,6 +84,8 @@ LIBRARY.push(
   ex("deadlift", "Deadlifts", "Deadlift", ["glute-max", "ham-sm", "ham-bflh", "erectors"], ["quad-vl", "quad-vm", "quad-vi", "quad-rf", "adductors", "lats", "traps-upper", "traps-mid", "forearm-flexors"]),
   ex("sumo-deadlift", "Deadlifts", "Sumo deadlift", ["glute-max", "adductors", "quad-vl", "quad-vm", "quad-vi"], ["ham-sm", "ham-bflh", "erectors", "quad-rf", "lats", "traps-upper", "traps-mid", "forearm-flexors"]),
   ex("tibialis-raise", "Calves", "Tibialis raise", ["tibialis"]),
+  ex("kelso-shrug", "Traps", "Kelso shrug", ["traps-mid", "rhomboids"], ["traps-lower", "delt-rear", "infra-teres-minor"], "Chest supported on a 30-45 degree incline bench, arms hanging, squeeze the shoulder blades together"),
+  ex("keenan-flap", "Traps", "Keenan flap", [], [], "No muscles assigned yet: tell Claude how it is performed, or set them under Body > Edit muscles"),
 );
 // Exercises with an adjustable bench angle: muscle credit follows the chosen angle (degrees).
 const ANGLE_OPTIONS = [0, 15, 30, 45, 60], ANGLE_DEFAULT = 30;
