@@ -67,7 +67,7 @@ const LIBRARY = [
   ex("calf-seated", "Calves", "Seated calf raise", ["calves"]),
   ex("calf-standing", "Calves", "Standing calf raise", ["calves"]),
 ];
-const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls", "Rows", "Abs", "Quads", "Hamstrings", "Glutes", "Calves", "Deadlifts", "Traps", "Forearms"];
+const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls", "Rows & upper back", "Abs", "Quads", "Hamstrings", "Glutes", "Calves", "Deadlifts", "Traps", "Forearms"];
 
 // ---- additions ----
 LIBRARY.push(
@@ -84,8 +84,8 @@ LIBRARY.push(
   ex("deadlift", "Deadlifts", "Deadlift", ["glute-max", "ham-sm", "ham-bflh", "erectors"], ["quad-vl", "quad-vm", "quad-vi", "quad-rf", "adductors", "lats", "traps-upper", "traps-mid", "forearm-flexors"]),
   ex("sumo-deadlift", "Deadlifts", "Sumo deadlift", ["glute-max", "adductors", "quad-vl", "quad-vm", "quad-vi"], ["ham-sm", "ham-bflh", "erectors", "quad-rf", "lats", "traps-upper", "traps-mid", "forearm-flexors"]),
   ex("tibialis-raise", "Calves", "Tibialis raise", ["tibialis"]),
-  ex("kelso-shrug", "Traps", "Kelso shrug", ["traps-mid", "rhomboids"], ["traps-lower", "delt-rear", "infra-teres-minor"], "Chest supported on a 30-45 degree incline bench, arms hanging, squeeze the shoulder blades together"),
-  ex("keenan-flap", "Traps", "Keenan flap", [], [], "No muscles assigned yet: tell Claude how it is performed, or set them under Body > Edit muscles"),
+  ex("kelso-shrug", "Rows & upper back", "Kelso shrug", ["traps-mid", "rhomboids"], ["traps-lower", "delt-rear", "infra-teres-minor"], "Chest supported on a 30-45 degree incline bench, arms hanging, squeeze the shoulder blades together"),
+  ex("keenan-flap", "Vertical pulls", "Keenan flap", ["lats"], ["teres-major"], "Lats isolation"),
 );
 LIBRARY.push(
   ex("pushup", "Chest", "Push-ups", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps", "serratus"]),
@@ -104,10 +104,10 @@ LIBRARY.push(
   ex("spider-curl", "Biceps", "Spider curl", ["biceps-long", "biceps-short"], ["brachialis"]),
   ex("wrist-curl", "Forearms", "Wrist curl", ["wrist-flexor-radial", "wrist-flexor-ulnar"], ["pronator-teres"]),
   ex("reverse-wrist-curl", "Forearms", "Reverse wrist curl", ["ext-carpi-radialis", "ext-digitorum", "ext-carpi-ulnaris"], ["brachioradialis"]),
-  ex("pendlay", "Rows", "Pendlay row", ["lats", "rhomboids", "traps-mid"], ["teres-major", "traps-lower", "delt-rear", "erectors", "biceps-long", "biceps-short"]),
-  ex("seal-row", "Rows", "Seal row", ["lats", "rhomboids", "traps-mid"], ["teres-major", "traps-lower", "delt-rear", "biceps-long", "biceps-short"]),
-  Object.assign(ex("meadows", "Rows", "Meadows row", ["lats", "teres-major"], ["rhomboids", "traps-mid", "delt-rear", "erectors", "biceps-long", "biceps-short"]), { uniDefault: true }),
-  Object.assign(ex("cable-row-uni", "Rows", "Single-arm cable row", ["lats"], ["rhomboids", "traps-mid", "teres-major", "delt-rear", "biceps-long", "biceps-short"]), { uniDefault: true }),
+  ex("pendlay", "Rows & upper back", "Pendlay row", ["lats", "rhomboids", "traps-mid"], ["teres-major", "traps-lower", "delt-rear", "erectors", "biceps-long", "biceps-short"]),
+  ex("seal-row", "Rows & upper back", "Seal row", ["lats", "rhomboids", "traps-mid"], ["teres-major", "traps-lower", "delt-rear", "biceps-long", "biceps-short"]),
+  Object.assign(ex("meadows", "Rows & upper back", "Meadows row", ["lats", "teres-major"], ["rhomboids", "traps-mid", "delt-rear", "erectors", "biceps-long", "biceps-short"]), { uniDefault: true }),
+  Object.assign(ex("cable-row-uni", "Rows & upper back", "Single-arm cable row", ["lats"], ["rhomboids", "traps-mid", "teres-major", "delt-rear", "biceps-long", "biceps-short"]), { uniDefault: true }),
   ex("straight-arm", "Vertical pulls", "Straight-arm pulldown", ["lats"], ["teres-major", "triceps-long"]),
   ex("good-morning", "Hamstrings", "Good morning", ["erectors", "glute-max", "ham-sm", "ham-bflh"], ["adductors"]),
   ex("shrug", "Traps", "Shrugs", ["traps-upper"], ["traps-mid", "wrist-flexor-radial", "wrist-flexor-ulnar"]),
@@ -147,7 +147,7 @@ const ANGLE_RULES = { "db-incline": chestAngle, "smith-incline": chestAngle };
 const GROUP_OVERRIDE = {
   "wide-pulldown": "Vertical pulls", "pulldown-sagittal": "Vertical pulls", "underhand-pulldown": "Vertical pulls",
   "pullups-frontal": "Vertical pulls", "pullups-neutral": "Vertical pulls", "chinups": "Vertical pulls",
-  "high-row-sagittal": "Rows", "row-sagittal": "Rows", "tbar-row": "Rows", "upper-back-row": "Rows",
+  "high-row-sagittal": "Rows & upper back", "row-sagittal": "Rows & upper back", "tbar-row": "Rows & upper back", "upper-back-row": "Rows & upper back",
 };
 const GROUP_RANK = ["wide-pulldown", "pulldown-sagittal", "underhand-pulldown", "pullups-frontal", "pullups-neutral", "chinups", "high-row-sagittal", "row-sagittal", "tbar-row", "upper-back-row"];
 LIBRARY.forEach(e => { if (GROUP_OVERRIDE[e.id]) e.group = GROUP_OVERRIDE[e.id]; });
