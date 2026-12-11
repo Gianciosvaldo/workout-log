@@ -67,7 +67,7 @@ const LIBRARY = [
   ex("calf-seated", "Calves", "Seated calf raise", ["calves"]),
   ex("calf-standing", "Calves", "Standing calf raise", ["calves"]),
 ];
-const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls", "Rows", "Abs", "Quads", "Hamstrings", "Glutes", "Calves", "Deadlifts", "Traps"];
+const GROUP_ORDER = ["Chest", "Shoulders", "Triceps", "Biceps", "Vertical pulls", "Rows", "Abs", "Quads", "Hamstrings", "Glutes", "Calves", "Deadlifts", "Traps", "Forearms"];
 
 // ---- additions ----
 LIBRARY.push(
@@ -86,6 +86,52 @@ LIBRARY.push(
   ex("tibialis-raise", "Calves", "Tibialis raise", ["tibialis"]),
   ex("kelso-shrug", "Traps", "Kelso shrug", ["traps-mid", "rhomboids"], ["traps-lower", "delt-rear", "infra-teres-minor"], "Chest supported on a 30-45 degree incline bench, arms hanging, squeeze the shoulder blades together"),
   ex("keenan-flap", "Traps", "Keenan flap", [], [], "No muscles assigned yet: tell Claude how it is performed, or set them under Body > Edit muscles"),
+);
+LIBRARY.push(
+  ex("pushup", "Chest", "Push-ups", ["chest-sternocostal"], ["chest-clavicular", "delt-front", "triceps"]),
+  ex("decline-press", "Chest", "Decline bench press", ["chest-sternocostal"], ["delt-front", "triceps"]),
+  ex("cgbp", "Triceps", "Close-grip bench press", ["triceps-lateral", "triceps-medial", "chest-sternocostal"], ["triceps-long", "delt-front", "chest-clavicular"]),
+  ex("db-pullover", "Chest", "Dumbbell pullover", ["chest-sternocostal", "lats"], ["triceps-long", "teres-major"]),
+  ex("landmine-press", "Shoulders", "Landmine press", ["delt-front", "chest-clavicular"], ["triceps", "chest-sternocostal"]),
+  ex("y-raise", "Shoulders", "Y-raise", ["traps-lower", "delt-rear"], ["delt-side", "traps-mid", "infra-teres-minor"]),
+  ex("face-pull", "Shoulders", "Face pull", ["delt-rear", "traps-mid"], ["infra-teres-minor", "rhomboids", "delt-side", "traps-lower"]),
+  ex("front-raise", "Shoulders", "Front raise", ["delt-front"], ["chest-clavicular", "delt-side"]),
+  ex("arnold-press", "Shoulders", "Arnold press", ["delt-front", "delt-side"], ["triceps", "chest-clavicular"]),
+  ex("upright-row", "Shoulders", "Upright row", ["delt-side", "traps-upper"], ["delt-front", "traps-mid", "biceps-long", "biceps-short"]),
+  ex("jm-press", "Triceps", "JM press", ["triceps-lateral", "triceps-medial"], ["triceps-long", "chest-sternocostal", "delt-front"]),
+  ex("skullcrusher", "Triceps", "Skull crushers", ["triceps-long", "triceps-lateral"], ["triceps-medial"]),
+  ex("incline-curl", "Biceps", "Incline dumbbell curl", ["biceps-long"], ["biceps-short", "brachialis"]),
+  ex("spider-curl", "Biceps", "Spider curl", ["biceps-long", "biceps-short"], ["brachialis"]),
+  ex("wrist-curl", "Forearms", "Wrist curl", ["wrist-flexor-radial", "wrist-flexor-ulnar"], ["pronator-teres"]),
+  ex("reverse-wrist-curl", "Forearms", "Reverse wrist curl", ["ext-carpi-radialis", "ext-digitorum", "ext-carpi-ulnaris"], ["brachioradialis"]),
+  ex("pendlay", "Rows", "Pendlay row", ["lats", "rhomboids", "traps-mid"], ["teres-major", "traps-lower", "delt-rear", "erectors", "biceps-long", "biceps-short"]),
+  ex("seal-row", "Rows", "Seal row", ["lats", "rhomboids", "traps-mid"], ["teres-major", "traps-lower", "delt-rear", "biceps-long", "biceps-short"]),
+  Object.assign(ex("meadows", "Rows", "Meadows row", ["lats", "teres-major"], ["rhomboids", "traps-mid", "delt-rear", "erectors", "biceps-long", "biceps-short"]), { uniDefault: true }),
+  Object.assign(ex("cable-row-uni", "Rows", "Single-arm cable row", ["lats"], ["rhomboids", "traps-mid", "teres-major", "delt-rear", "biceps-long", "biceps-short"]), { uniDefault: true }),
+  ex("straight-arm", "Vertical pulls", "Straight-arm pulldown", ["lats"], ["teres-major", "triceps-long"]),
+  ex("good-morning", "Hamstrings", "Good morning", ["erectors", "glute-max", "ham-sm", "ham-bflh"], ["adductors"]),
+  ex("shrug", "Traps", "Shrugs", ["traps-upper"], ["traps-mid", "wrist-flexor-radial", "wrist-flexor-ulnar"]),
+  ex("back-squat", "Quads", "Barbell back squat", ["quad-vl", "quad-vm", "quad-vi", "quad-rf", "glute-max"], ["adductors", "ham-sm", "ham-bflh", "erectors"]),
+  ex("front-squat", "Quads", "Front squat", ["quad-vl", "quad-vm", "quad-vi", "quad-rf"], ["glute-max", "adductors", "erectors"]),
+  ex("hack-squat", "Quads", "Hack squat", ["quad-vl", "quad-vm", "quad-vi"], ["quad-rf", "glute-max", "adductors"]),
+  ex("pendulum-squat", "Quads", "Pendulum squat", ["quad-vl", "quad-vm", "quad-vi", "quad-rf"], ["glute-max"]),
+  Object.assign(ex("lunge", "Quads", "Walking lunges", ["quad-vl", "quad-vm", "quad-vi", "glute-max"], ["quad-rf", "adductors", "glute-med", "ham-sm"]), { uniDefault: true }),
+  Object.assign(ex("step-up", "Quads", "Step-ups", ["quad-vl", "quad-vm", "quad-vi", "glute-max"], ["quad-rf", "glute-med", "adductors"]), { uniDefault: true }),
+  ex("sissy-squat", "Quads", "Sissy squat", ["quad-rf", "quad-vl", "quad-vm", "quad-vi"], []),
+  ex("lying-curl", "Hamstrings", "Lying leg curl", ["ham-sm", "ham-bflh", "ham-bfsh"], ["calf-gastroc"]),
+  ex("nordic", "Hamstrings", "Nordic curl", ["ham-sm", "ham-bflh", "ham-bfsh"], ["calf-gastroc", "glute-max"]),
+  ex("bb-hip-thrust", "Glutes", "Barbell hip thrust", ["glute-max"], ["glute-med", "ham-sm", "ham-bflh"]),
+  Object.assign(ex("glute-kickback", "Glutes", "Cable glute kickback", ["glute-max"], ["ham-sm", "ham-bflh"]), { uniDefault: true }),
+  ex("pull-through", "Glutes", "Cable pull-through", ["glute-max", "ham-sm", "ham-bflh"], ["erectors", "adductors"]),
+  ex("lp-calf", "Calves", "Leg press calf raise", ["calf-gastroc"], ["calf-soleus"]),
+  ex("donkey-calf", "Calves", "Donkey calf raise", ["calf-gastroc"], ["calf-soleus"]),
+  ex("ab-wheel", "Abs", "Ab wheel rollout", ["abs-upper", "abs-lower"], ["obliques", "lats", "erectors", "delt-front", "triceps-long"]),
+  ex("plank", "Abs", "Plank", ["abs-upper", "abs-lower"], ["obliques", "delt-front", "glute-max"]),
+  Object.assign(ex("copenhagen", "Abs", "Copenhagen plank", ["adductors", "obliques"], ["abs-lower"]), { uniDefault: true }),
+  Object.assign(ex("side-plank", "Abs", "Side plank", ["obliques"], ["glute-med", "abs-upper", "abs-lower"]), { uniDefault: true }),
+  Object.assign(ex("pallof", "Abs", "Pallof press", ["obliques"], ["abs-upper", "abs-lower", "delt-front"]), { uniDefault: true }),
+  Object.assign(ex("woodchopper", "Abs", "Cable woodchopper", ["obliques"], ["abs-upper", "abs-lower", "delt-front", "delt-side"]), { uniDefault: true }),
+  Object.assign(ex("side-bend", "Abs", "Side bends", ["obliques"], ["erectors"]), { uniDefault: true }),
 );
 // Exercises with an adjustable bench angle: muscle credit follows the chosen angle (degrees).
 const ANGLE_OPTIONS = [0, 15, 30, 45, 60], ANGLE_DEFAULT = 30;

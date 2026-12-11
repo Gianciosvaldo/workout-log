@@ -46,6 +46,10 @@ input[type=number]{text-align:center}
 svg{width:100%;height:auto;display:block}
 textarea{font:inherit;color:var(--text);background:#10141a;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;resize:vertical}
 details.notes summary{color:var(--dim);font-size:14px;padding:6px 0}
+.chip{display:inline-block;border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font-size:12px}
+.chip.p{background:#4a1f1f;color:#ff9a9a}
+.chip.s{background:#262d37;color:var(--dim)}
+.muscles .lab{font-size:12px;color:var(--dim);margin-right:6px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 th{color:var(--dim);font-weight:500;font-size:12px}
@@ -60,7 +64,7 @@ th{color:var(--dim);font-weight:500;font-size:12px}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 community-2 progress-groups";
+const BUILD = "2026-12-11 library-2";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -79,7 +83,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // Exercises that can't sensibly be done one side at a time.
-const NO_UNI = new Set(["bb-bench", "dips", "chinups", "pullups-frontal", "pullups-neutral", "cable-crunch", "tp-1", "tp-2", "tp-3", "smith-incline", "smith-shoulder-press", "smith-sldl", "wide-pulldown", "crunch", "leg-raise", "russian-twist", "bb-sldl", "bb-rdl", "deadlift", "sumo-deadlift"]);
+const NO_UNI = new Set(["bb-bench", "dips", "chinups", "pullups-frontal", "pullups-neutral", "cable-crunch", "tp-1", "tp-2", "tp-3", "smith-incline", "smith-shoulder-press", "smith-sldl", "wide-pulldown", "crunch", "leg-raise", "russian-twist", "bb-sldl", "bb-rdl", "deadlift", "sumo-deadlift", "pushup", "decline-press", "cgbp", "back-squat", "front-squat", "hack-squat", "pendulum-squat", "sissy-squat", "nordic", "ab-wheel", "plank", "good-morning", "bb-hip-thrust", "jm-press", "pendlay", "seal-row", "lp-calf"]);
 const allEx = () => LIBRARY.concat(state.custom);
 const exById = id => {
   const e = allEx().find(x => x.id === id) || { id, name: id + " (removed)", group: "Other", primary: [], secondary: [] };
@@ -208,6 +212,7 @@ function entryCard(s, en, i) {
       h("div", { class: "grow" }, h("strong", {}, ex.name), h("div", { class: "dim" }, ex.group + (en.uni ? " · one side at a time" : ""))),
       h("button", { class: "small", onclick: () => pickExercise(id => { en.ex = id; save(); render(); }) }, "Swap"),
       h("button", { class: "small ghost", "aria-label": "Remove exercise", onclick: () => { if (!en.sets.length || confirm(T("Remove this exercise and its sets?"))) { s.entries.splice(i, 1); save(); render(); } } }, "✕")),
+    muscleChips(musclesFor(en)),
     NO_UNI.has(en.ex) ? null : h("div", { class: "row", style: "margin-top:8px" },
       ["Both sides", "One side"].map((l, k) => h("button", { class: "small grow" + (!!en.uni === (k === 1) ? " primary" : ""), onclick: () => { en.uni = k === 1; save(); render(); } }, l))),
     ANGLE_RULES[en.ex] ? h("div", { style: "margin-top:8px" }, h("div", { class: "dim" }, "Bench incline"),
@@ -239,7 +244,7 @@ function pickExercise(cb) {
     for (const g of groups) {
       const ex = items.filter(e => e.group === g); if (!ex.length) continue;
       list.append(h("h2", {}, g));
-      for (const e of ex) list.append(h("div", { class: "item", onclick: () => { modal.remove(); cb(e.id); } }, e.name));
+      for (const e of ex) list.append(h("div", { class: "item", onclick: () => { modal.remove(); cb(e.id); } }, h("div", {}, e.name), muscleChips(exById(e.id))));
     }
     if (!items.length) list.append(h("p", { class: "dim" }, "No match."));
   }
@@ -308,6 +313,13 @@ const MUSCLE_NAMES = { "chest-clavicular": "Chest, upper (clavicular)", "chest-s
   "ham-sm": "Hamstrings, semitendinosus/membranosus", "ham-bflh": "Hamstrings, biceps femoris long head", "ham-bfsh": "Hamstrings, biceps femoris short head",
   "glute-max": "Glute max", "glute-med": "Glute med/min", "calf-gastroc": "Calves, gastrocnemius", "calf-soleus": "Calves, soleus", tibialis: "Tibialis anterior" };
 
+// Primary and secondary muscles as small chips.
+function muscleChips(m) {
+  const row = (label, list, cls) => list.length ? h("div", { class: "muscles" }, h("span", { class: "lab" }, label), list.map(id => h("span", { class: "chip " + cls }, MUSCLE_NAMES[id] || id))) : null;
+  const p = m.primary || [], sec = m.secondary || [];
+  if (!p.length && !sec.length) return h("div", { class: "muscles dim" }, "No muscles assigned");
+  return h("div", {}, row("Primary", p, "p"), row("Secondary", sec, "s"));
+}
 // Muscles credited by an entry: your override wins, then the bench-angle rule, then the library default.
 function musclesFor(en) {
   if (!(state.mOverride && state.mOverride[en.ex]) && ANGLE_RULES[en.ex]) { const [primary, secondary] = ANGLE_RULES[en.ex](en.angle ?? ANGLE_DEFAULT); return { primary, secondary }; }
