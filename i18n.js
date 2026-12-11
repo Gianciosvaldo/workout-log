@@ -216,3 +216,4 @@ Object.assign(IT, {
   "Your exercises": "I tuoi esercizi", "removed from the list": "rimosso dall'elenco", "Restore": "Ripristina", "Delete this exercise?": "Eliminare questo esercizio?",
   "This exercise is in your history, so it will be removed from the exercise list but kept in past workouts.": "Questo esercizio è nel tuo storico: verrà tolto dall'elenco ma resterà negli allenamenti passati.",
 });
+IT["Only people who logged this exercise and used the app in the last 60 days appear here."] = "Qui compare solo chi ha registrato questo esercizio e ha usato l'app negli ultimi 60 giorni.";

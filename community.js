@@ -174,6 +174,8 @@ const Community = (() => {
   const ago = ts => { const m = (Date.now() - new Date(ts)) / 6e4; return m < 60 ? Math.max(1, Math.round(m)) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
   const fmtW = kg => { const v = fromKg(kg); return (Math.round(v * 10) / 10) + " " + state.unit; };
   let compareEx = null, editing = false;
+  // People who haven't opened the app in 60 days (including old profiles left behind after a phone change) are left out of lists.
+  const activeSince = () => encodeURIComponent(new Date(Date.now() - 60 * 864e5).toISOString());
 
   function view(app) {
     app.append(h("h1", {}, "Social"));
@@ -183,7 +185,7 @@ const Community = (() => {
     const mem = h("div", { class: "card" }, h("div", { class: "dim" }, "Loading…"));
     app.append(me, h("h2", {}, "Members"), mem, h("h2", {}, "Compare"), cmp, h("h2", {}, "Recent PRs"), feed);
 
-    Promise.all([api("profiles?select=id,name,avatar,streak,last_log&order=updated_at.desc&limit=200"), api("bests?select=user_id&limit=5000")]).then(([ps, bs]) => {
+    Promise.all([api("profiles?select=id,name,avatar,streak,last_log&updated_at=gte." + activeSince() + "&order=updated_at.desc&limit=200"), api("bests?select=user_id&limit=5000")]).then(([ps, bs]) => {
       const n = {}; (bs || []).forEach(x => n[x.user_id] = (n[x.user_id] || 0) + 1);
       mem.replaceChildren(...(ps || []).sort((a, b) => liveStreak(b) - liveStreak(a) || (n[b.id] || 0) - (n[a.id] || 0)).map(p => h("div", { class: "row", style: "align-items:center;gap:10px;padding:6px 0" }, avatar(p, 30),
         h("div", { class: "grow" }, nameLine(p), p.id === auth.uid ? h("span", { class: "dim" }, " (" + T("you") + ")") : null),
@@ -215,11 +217,11 @@ const Community = (() => {
       if (!compareEx || !keys.includes(compareEx)) compareEx = keys.find(k => mine.includes(k)) || keys[0];
       const list = h("div", {});
       const sel = h("select", { onchange: ev => { compareEx = ev.target.value; drawRank(); } }, keys.map(k => h("option", { value: k, selected: k === compareEx }, exLabel(k))));
-      cmp.append(sel, h("div", { style: "height:8px" }), list, h("div", { class: "dim", style: "margin-top:6px" }, "Only people who logged this exercise appear here."), h("div", { class: "dim", style: "margin-top:6px" }, "Ranked by estimated 1RM. Numbers are self-reported and not adjusted for bodyweight."));
+      cmp.append(sel, h("div", { style: "height:8px" }), list, h("div", { class: "dim", style: "margin-top:6px" }, "Only people who logged this exercise and used the app in the last 60 days appear here."), h("div", { class: "dim", style: "margin-top:6px" }, "Ranked by estimated 1RM. Numbers are self-reported and not adjusted for bodyweight."));
       async function drawRank() {
         list.replaceChildren(h("div", { class: "dim" }, "Loading…"));
         try {
-          const rows = await api("bests?exercise=eq." + encodeURIComponent(compareEx) + "&select=*,profiles(name,avatar,streak,last_log)&order=e1rm.desc&limit=100");
+          const rows = await api("bests?exercise=eq." + encodeURIComponent(compareEx) + "&select=*,profiles!inner(name,avatar,streak,last_log,updated_at)&profiles.updated_at=gte." + activeSince() + "&order=e1rm.desc&limit=100");
           list.replaceChildren(...rows.map((x, i) => h("div", { class: "row", style: "align-items:center;gap:10px;padding:6px;border-radius:10px;border:1px solid " + (x.user_id === auth.uid ? "var(--acc)" : "transparent") },
             h("div", { style: "width:22px;text-align:right;color:var(--dim)" }, String(i + 1)), avatar(x.profiles, 30),
             h("div", { class: "grow" }, nameLine(x.profiles), h("div", { class: "dim" }, `${T("Best set")}: ${fmtW(x.weight)} × ${x.reps}`)),
