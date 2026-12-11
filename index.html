@@ -77,7 +77,7 @@ input.odd{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 date-fix";
+const BUILD = "2026-12-11 workout-library";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -234,15 +234,19 @@ function viewToday(app) {
           if (!isFinite(t) || isFuture(t)) { alert(T("Pick a date and time that is not in the future.")); return; }
           state.sessions.push({ id: uid(), date: t, done: false, entries: [] }); save(); render();
         } }, "Start workout")));
+    // Workout library: plans you build in advance (or save from a session) and start with one tap.
     const tpls = state.templates || [];
-    if (tpls.length) app.append(h("h2", {}, "Start from a template"), h("div", { class: "card" }, tpls.map(t => h("div", { class: "row item", style: "padding:8px 0" },
-      h("button", { class: "grow", style: "text-align:left", onclick: () => {
-        const tm = startTime();
-        if (!isFinite(tm) || isFuture(tm)) { alert(T("Pick a date and time that is not in the future.")); return; }
-        const entries = t.items.filter(x => LIBRARY.concat(state.custom).some(e => e.id === x.ex)).map(x => Object.assign({ ex: x.ex, sets: [] }, x.uni ? { uni: true } : {}, x.angle != null ? { angle: x.angle } : {}));
-        state.sessions.push({ id: uid(), date: tm, done: false, entries }); save(); render();
-      } }, h("div", { style: "font-weight:600" }, t.name), h("div", { class: "dim" }, t.items.map(x => exById(x.ex).name).join(", "))),
-      h("button", { class: "small ghost", "aria-label": "Delete template", onclick: () => { if (confirm(T("Delete this template?"))) { state.templates = tpls.filter(x => x !== t); save(); render(); } } }, "✕")))));
+    app.append(h("h2", {}, "My workouts"), h("div", { class: "card" },
+      tpls.length ? null : h("p", { class: "dim", style: "margin-top:0" }, "Build workouts you repeat (e.g. Push day) and start them with one tap. Exercises, order and sets × reps targets are filled in for you."),
+      tpls.map(t => h("div", { class: "row item", style: "padding:8px 0" },
+        h("button", { class: "grow", style: "text-align:left", onclick: () => {
+          const tm = startTime();
+          if (!isFinite(tm) || isFuture(tm)) { alert(T("Pick a date and time that is not in the future.")); return; }
+          state.sessions.push({ id: uid(), date: tm, done: false, entries: entriesFromPlan(t) }); save(); render();
+        } }, h("div", { style: "font-weight:600" }, "▶ " + t.name), h("div", { class: "dim" }, t.items.map(x => exById(x.ex).name + (x.sets ? " " + x.sets + "×" + (x.reps || "") : "")).join(", "))),
+        h("button", { class: "small", onclick: () => planEditor(t) }, "Edit"))),
+      h("div", { style: "height:8px" }),
+      h("button", { class: "small", onclick: () => planEditor(null) }, "+ New workout")));
     const last = state.sessions.filter(x => x.done).sort((a, b) => b.date - a.date)[0];
     if (last) app.append(h("p", { class: "dim" }, "Last workout: " + fmtDate(last.date) + ", " + last.entries.length + " exercises."));
     const since = state.sessions.filter(x => x.done && (x.endedAt || x.date) > (state.lastBackup || 0)).length;
@@ -270,7 +274,7 @@ function viewToday(app) {
   s.entries.forEach((en, i) => app.append(entryCard(s, en, i)));
   const saveTpl = s.entries.length ? h("button", { class: "small", onclick: () => {
     const name = (prompt(T("Template name (e.g. Push day)")) || "").trim(); if (!name) return;
-    state.templates = (state.templates || []).filter(t => t.name !== name).concat([{ id: uid(), name, items: s.entries.map(e => Object.assign({ ex: e.ex }, e.uni ? { uni: true } : {}, e.angle != null ? { angle: e.angle } : {})) }]);
+    state.templates = (state.templates || []).filter(t => t.name !== name).concat([{ id: uid(), name, items: s.entries.map(e => Object.assign({ ex: e.ex }, e.uni ? { uni: true } : {}, e.angle != null ? { angle: e.angle } : {}, e.target || {})) }]);
     save(); alert(T("Saved. It appears on the Workout screen when no workout is running."));
   } }, "Save exercises as a template") : null;
   app.append(h("div", { class: "row" },
@@ -303,8 +307,12 @@ function entryCard(s, en, i) {
   const prev = historyFor(en.ex, s.id, en.uni).slice(-1)[0];
   const timed = isTimed(en.ex);
   const grid = h("div", { class: "sets" }, h("div", { class: "hd" }, "#"), h("div", { class: "hd" }, timed ? "+" + state.unit : state.unit), h("div", { class: "hd" }, timed ? "sec" : "reps"), h("div", { class: "hd" }, "RIR"), h("div"));
+  // Empty boxes show last time's numbers (or the target reps) as grey hints; hints are never saved as data.
+  const prevL = prev ? prev.sets.filter(x => x.side !== "R") : [], prevR = prev ? prev.sets.filter(x => x.side === "R") : [];
+  const hint = (j, f) => { const side = f.startsWith("r") && f !== "r" && f !== "rir" ? prevR : prevL, x = side[j] || side[side.length - 1], k = { w: "w", r: "r", rir: "rir", rw: "w", rr: "r", rrir: "rir" }[f];
+    const v = x ? x[k] : null; return v != null && v !== "" ? String(v) : (k === "r" && en.target && en.target.reps ? String(en.target.reps) : ""); };
   en.sets.forEach((set, j) => {
-    const mk = (f, mode) => h("input", { type: "text", inputmode: mode, value: set[f] ?? "", enterkeyhint: "next", class: oddValue(f, set[f], timed) ? "odd" : "",
+    const mk = (f, mode) => h("input", { type: "text", inputmode: mode, value: set[f] ?? "", placeholder: hint(j, f), enterkeyhint: "next", class: oddValue(f, set[f], timed) ? "odd" : "",
       oninput: ev => { set[f] = ev.target.value; ev.target.classList.toggle("odd", oddValue(f, set[f], timed)); save(); } });
     const num1 = h("button", { class: "n setn" + (set.warm ? " warm" : ""), "aria-label": "Toggle warm-up", onclick: () => { set.warm = !set.warm; if (!set.warm) delete set.warm; save(); render(); } },
       set.warm ? "W" : en.uni ? (j + 1) + " " + sideLbl("L") : String(j + 1));
@@ -314,7 +322,8 @@ function entryCard(s, en, i) {
   });
   return h("div", { class: "card", "data-entry": i },
     h("div", { class: "row" },
-      h("div", { class: "grow" }, h("strong", {}, ex.name), h("div", { class: "dim" }, ex.group + (en.uni ? " · one side at a time" : ""))),
+      h("div", { class: "grow" }, h("strong", {}, ex.name), h("div", { class: "dim" }, ex.group + (en.uni ? " · one side at a time" : "")),
+        en.target && (en.target.sets || en.target.reps) ? h("div", { style: "color:var(--warn);font-size:13px" }, T("Target") + ": " + (en.target.sets ? en.target.sets + " × " : "") + (en.target.reps || "") + (en.target.reps ? " " + T(timed ? "sec" : "reps") : "")) : null),
       h("button", { class: "small", onclick: () => pickExercise(id => {
         if (id === en.ex) return;
         const logged = en.sets.filter(x => e1rm(x) != null || e1rm({ w: x.rw, r: x.rr, rir: x.rrir }) != null).length;
@@ -394,6 +403,52 @@ const Rest = (() => {
   function stop() { end = null; draw(); }
   return { start, stop };
 })();
+
+// Turn a plan into workout entries: one empty set row per target set (hints show last time's numbers).
+function entriesFromPlan(t) {
+  return t.items.filter(x => LIBRARY.concat(state.custom).some(e => e.id === x.ex)).map(x => {
+    const n = Math.max(0, Math.min(20, parseInt(x.sets) || 0)), uni = !!x.uni;
+    const row = () => uni ? { w: "", r: "", rir: "", rw: "", rr: "", rrir: "" } : { w: "", r: "", rir: "" };
+    return Object.assign({ ex: x.ex, sets: Array.from({ length: n }, row) }, uni ? { uni: true } : {}, x.angle != null ? { angle: x.angle } : {},
+      x.sets || x.reps ? { target: Object.assign({}, x.sets ? { sets: x.sets } : {}, x.reps ? { reps: x.reps } : {}) } : {});
+  });
+}
+// Build or edit a workout plan: name, exercises in order, optional sets × reps per exercise.
+function planEditor(orig) {
+  const t = orig ? JSON.parse(JSON.stringify(orig)) : { id: uid(), name: "", items: [] };
+  const modal = h("div", { class: "modal" });
+  const name = h("input", { type: "text", maxlength: 40, placeholder: "Workout name (e.g. Push day)", value: t.name, oninput: ev => { t.name = ev.target.value; } });
+  const list = h("div"), msg = h("div", { class: "dim" });
+  const move = (i, d) => { const j = i + d; if (j < 0 || j >= t.items.length) return; [t.items[i], t.items[j]] = [t.items[j], t.items[i]]; draw(); };
+  function draw() {
+    list.replaceChildren(...t.items.map((x, i) => h("div", { class: "item", style: "padding:10px 0" },
+      h("div", { class: "row" }, h("div", { class: "grow", style: "font-weight:600" }, (i + 1) + ". " + exById(x.ex).name + (x.uni ? " (" + T("one side") + ")" : "")),
+        h("button", { class: "small ghost", "aria-label": "Move up", disabled: i === 0, onclick: () => move(i, -1) }, "↑"),
+        h("button", { class: "small ghost", "aria-label": "Move down", disabled: i === t.items.length - 1, onclick: () => move(i, 1) }, "↓"),
+        h("button", { class: "small ghost", "aria-label": "Remove exercise", onclick: () => { t.items.splice(i, 1); draw(); } }, "✕")),
+      h("div", { class: "row", style: "margin-top:6px" },
+        h("span", { class: "dim" }, "Sets"), h("input", { type: "text", inputmode: "numeric", style: "width:64px", placeholder: "–", value: x.sets ?? "", oninput: ev => { const v = parseInt(ev.target.value); if (v > 0) x.sets = Math.min(20, v); else delete x.sets; } }),
+        h("span", { class: "dim" }, isTimed(x.ex) ? "Seconds" : "Reps"), h("input", { type: "text", style: "width:90px", placeholder: isTimed(x.ex) ? "45" : "8-10", value: x.reps ?? "", oninput: ev => { const v = ev.target.value.trim(); if (v) x.reps = v.slice(0, 12); else delete x.reps; } }),
+        NO_UNI.has(x.ex) ? null : h("button", { class: "small" + (x.uni ? " primary" : ""), onclick: () => { if (x.uni) delete x.uni; else x.uni = true; draw(); } }, "One side")))));
+    if (!t.items.length) list.append(h("p", { class: "dim" }, "No exercises yet. Add them in the order you do them."));
+  }
+  const close = () => modal.remove();
+  modal.append(h("div", { class: "sheet" },
+    h("div", { class: "row" }, h("h2", { class: "grow", style: "margin:0" }, orig ? "Edit workout" : "New workout"), h("button", { class: "ghost", onclick: close }, "Cancel")),
+    h("div", { style: "height:8px" }), name, h("div", { style: "height:8px" }), list,
+    h("button", { class: "small", onclick: () => pickExercise(id => { const e = exById(id); t.items.push(Object.assign({ ex: id }, e.uniDefault ? { uni: true } : {})); draw(); }) }, "+ Add exercise"),
+    h("div", { class: "dim", style: "margin-top:6px;font-size:12px" }, "Sets and reps are optional targets. Starting the workout creates that many set rows."),
+    h("div", { style: "height:12px" }), msg,
+    h("div", { class: "row" },
+      orig ? h("button", { class: "grow", onclick: () => { if (confirm(T("Delete this workout plan? Logged workouts are not affected."))) { state.templates = state.templates.filter(x => x !== orig); save(); close(); render(); } } }, "Delete") : null,
+      h("button", { class: "primary grow", onclick: () => {
+        t.name = t.name.trim(); if (!t.name) { msg.textContent = T("Give the workout a name."); name.focus(); return; }
+        if (!t.items.length) { msg.textContent = T("Add at least one exercise."); return; }
+        const list = state.templates || [];
+        state.templates = orig ? list.map(x => x === orig ? t : x) : list.concat([t]); save(); close(); render();
+      } }, "Save"))));
+  document.body.append(modal); draw(); if (!orig) name.focus();
+}
 
 // Create or rename a custom exercise. The group is picked from a list so a typo can't create a new group.
 function customForm(existing, done) {
