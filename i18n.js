@@ -237,3 +237,13 @@ IT_RULES.push(
   [/^Includes (\d+)% of your bodyweight \(the share this exercise usually moves\)\.$/, (m, n) => `Include il ${n}% del tuo peso corporeo (la quota che questo esercizio sposta di solito).`],
   [/^Hard sets per muscle\. Many programs aim for about 10 to 20 a week \(shaded band\)\. Secondary muscles count ([\d.]+)\.$/, (m, a) => `Serie allenanti per muscolo. Molti programmi puntano a circa 10-20 a settimana (fascia evidenziata). I muscoli secondari contano ${a}.`],
   [/^Rest (\d+:\d\d)$/, (m, t) => `Recupero ${t}`], [/^Rest over (\+\d+:\d\d)$/, (m, t) => `Recupero finito ${t}`]);
+// workout library
+Object.assign(IT, {
+  "My workouts": "I miei allenamenti", "+ New workout": "+ Nuovo allenamento", "New workout": "Nuovo allenamento", "Edit workout": "Modifica allenamento",
+  "Build workouts you repeat (e.g. Push day) and start them with one tap. Exercises, order and sets × reps targets are filled in for you.": "Crea gli allenamenti che ripeti (es. Giorno spinta) e avviali con un tocco. Esercizi, ordine e obiettivi serie × ripetizioni vengono inseriti per te.",
+  "Workout name (e.g. Push day)": "Nome allenamento (es. Giorno spinta)", "No exercises yet. Add them in the order you do them.": "Nessun esercizio. Aggiungili nell'ordine in cui li fai.",
+  "Sets and reps are optional targets. Starting the workout creates that many set rows.": "Serie e ripetizioni sono obiettivi facoltativi. Avviando l'allenamento si crea quel numero di righe.",
+  "Delete this workout plan? Logged workouts are not affected.": "Eliminare questo allenamento? Gli allenamenti registrati non cambiano.",
+  "Give the workout a name.": "Dai un nome all'allenamento.", "Add at least one exercise.": "Aggiungi almeno un esercizio.", "Target": "Obiettivo", "Reps": "Ripetizioni", "one side": "un lato",
+});
+IT_RULES.push([/^▶ (.*)$/, (m, n) => `▶ ${n}`]);
