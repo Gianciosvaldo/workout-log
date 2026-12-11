@@ -77,7 +77,7 @@ input.odd{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 home-screen-tip";
+const BUILD = "2026-12-11 transfer-code";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -235,6 +235,10 @@ function viewToday(app) {
           state.sessions.push({ id: uid(), date: t, done: false, entries: [] }); save(); render();
         } }, "Start workout")));
     // Workout library: plans you build in advance (or save from a session) and start with one tap.
+    if (!state.sessions.length && isStandalone() && !state.transferHintOff) app.append(h("div", { class: "card", style: "border-color:var(--warn)" },
+      h("strong", {}, "Used the app in Safari before?"),
+      h("p", { class: "dim" }, "This home-screen app has its own storage. In Safari open the app, go to Settings → Copy transfer code, then come back here."),
+      h("div", { class: "row" }, h("button", { class: "primary grow", onclick: transferPaste }, "Paste transfer code"), h("button", { class: "grow", onclick: () => { state.transferHintOff = true; save(); render(); } }, "I'm new"))));
     const tpls = state.templates || [];
     app.append(h("h2", {}, "My workouts"), h("div", { class: "card" },
       tpls.length ? null : h("p", { class: "dim", style: "margin-top:0" }, "Build workouts you repeat (e.g. Push day) and start them with one tap. Exercises, order and sets × reps targets are filled in for you."),
@@ -736,6 +740,9 @@ function viewSettings(app) {
                if (!used) { if (confirm(T("Delete this exercise?"))) { state.custom = state.custom.filter(x => x !== e); save(); render(); } return; }
                if (confirm(T("This exercise is in your history, so it will be removed from the exercise list but kept in past workouts.") + " (" + used + ")")) { e.hidden = true; save(); render(); }
              } }, "Delete")]))) : null,
+    h("div", { class: "card" }, h("h2", {}, "Move to the home-screen app or a new phone"),
+      h("p", { class: "dim" }, "Copies your workouts, settings, plans and community profile. Paste it in the other app (iPhone keeps Safari and the home-screen app separate)."),
+      h("div", { class: "row" }, h("button", { class: "grow", onclick: transferCopy }, "Copy transfer code"), h("button", { class: "grow", onclick: transferPaste }, "Paste transfer code"))),
     h("div", { class: "card" }, h("h2", {}, "Backup"),
       h("p", { class: "dim" }, "Your data lives only in this browser. Clearing Safari data or deleting the app erases it. Export a backup regularly."),
       h("div", { class: "row" },
@@ -788,10 +795,61 @@ Community.maybeWelcome();
 Community.sync().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
+// ---- Transfer code: move everything between Safari and the home-screen app (or another phone) via the clipboard ----
+var TX = "WORKOUTLOG1:";
+function b64(str) { const bytes = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+function unb64(b) { const bin = atob(b); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+async function transferCopy() {
+  const auth = Community.exportAuth();
+  const code = TX + b64(JSON.stringify({ v: 1, state, auth }));
+  let copied = false;
+  try { await navigator.clipboard.writeText(code); copied = true; } catch (e) {}
+  if (auth) Community.markMoved(); // the profile can only be signed in one place
+  const box = h("textarea", { rows: 4, readonly: true, style: "font-size:11px" }, code);
+  const back = h("div", { class: "sheet-backdrop", onclick: ev => { if (ev.target === back) back.remove(); } },
+    h("div", { class: "gsheet" }, h("div", { class: "row" }, h("h3", { class: "grow" }, copied ? "Transfer code copied" : "Copy this transfer code"), h("button", { class: "ghost", "aria-label": "Close", onclick: () => { back.remove(); render(); } }, "✕")),
+      h("p", {}, copied ? "Now open the other app (e.g. the home-screen icon), go to Settings → Paste transfer code." : "Select all the text below and copy it, then open the other app and go to Settings → Paste transfer code."),
+      copied ? null : box,
+      auth ? h("p", { class: "dim" }, "Your community profile moves with it and stops working here.") : null,
+      h("p", { class: "dim" }, "Your workouts stay here too, so nothing is lost if you don't paste it.")));
+  document.body.append(back); if (!copied) { box.focus(); box.select(); }
+}
+function transferPaste() {
+  const box = h("textarea", { rows: 5, placeholder: "Paste the transfer code here", style: "font-size:12px" });
+  const msg = h("div", { class: "dim" });
+  const close = () => back.remove();
+  const go = async () => {
+    let d;
+    try { const t = box.value.trim(); if (!t.startsWith(TX)) throw 0; d = JSON.parse(unb64(t.slice(TX.length).replace(/\s+/g, ""))); if (!d || !d.state || !Array.isArray(d.state.sessions)) throw 0; }
+    catch (e) { msg.textContent = T("That doesn't look like a transfer code. Copy it again from the other app."); return; }
+    const inc = d.state, have = new Set(state.sessions.map(x => x.id));
+    const added = inc.sessions.filter(x => x && x.id && !have.has(x.id) && Array.isArray(x.entries));
+    if (!confirm(T("Add the workouts from the transfer code?") + "\n\n" + added.length + " " + T("new workouts") + (state.sessions.length ? ", " + state.sessions.length + " " + T("already here are kept") : "") + ".")) return;
+    if (!state.sessions.length) Object.keys(inc).forEach(k => { if (!["sessions", "custom", "templates", "mOverride"].includes(k)) state[k] = inc[k]; }); // fresh app: take the settings too
+    state.sessions = state.sessions.concat(added);
+    const ids = new Set(state.custom.map(x => x.id)); state.custom = state.custom.concat((inc.custom || []).filter(x => x && x.id && !ids.has(x.id)));
+    const tn = new Set((state.templates || []).map(x => x.id)); state.templates = (state.templates || []).concat((inc.templates || []).filter(x => x && x.id && !tn.has(x.id)));
+    state.mOverride = Object.assign({}, inc.mOverride || {}, state.mOverride || {});
+    state.transferHintOff = true;
+    save();
+    if (d.auth) await Community.adoptAuth(d.auth);
+    close(); tab = "history"; render();
+    alert(T("Done. Your workouts are here.") + (d.auth ? " " + T("Your community profile is active in this app now.") : ""));
+  };
+  const back = h("div", { class: "sheet-backdrop" },
+    h("div", { class: "gsheet" }, h("div", { class: "row" }, h("h3", { class: "grow" }, "Paste transfer code"), h("button", { class: "ghost", "aria-label": "Close", onclick: close }, "✕")),
+      h("p", { class: "dim" }, "Get it from the other app: Settings → Copy transfer code. Workouts already in this app are kept."),
+      box, h("div", { style: "height:8px" }), msg,
+      h("div", { class: "row" },
+        navigator.clipboard && navigator.clipboard.readText ? h("button", { class: "grow", onclick: async () => { try { box.value = await navigator.clipboard.readText(); } catch (e) { msg.textContent = T("Tap and hold in the box, then Paste."); } } }, "Paste") : null,
+        h("button", { class: "primary grow", onclick: go }, "Import"))));
+  document.body.append(back);
+}
+
 // ---- "Add to Home Screen" tip, shown once after the first finished workout (not when already installed) ----
 let installEvt = null; // Android Chrome/Edge: lets us show the real install dialog
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
-const isStandalone = () => !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+function isStandalone() { return !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); } // hoisted: used by the first render
 const platform = () => { const u = navigator.userAgent; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(u) ? "android" : "other"; };
 function maybeInstallTip(force) {
   const done = state.sessions.filter(x => x.done).length;
@@ -808,7 +866,9 @@ function maybeInstallTip(force) {
       h("p", {}, "Enjoying the app? Add it to your home screen so it opens in one tap like a normal app, full screen and without typing the link."),
       installEvt ? h("button", { class: "primary", style: "width:100%;margin:6px 0 10px", onclick: async () => { const e = installEvt; installEvt = null; e.prompt(); const r = await e.userChoice.catch(() => null); if (r && r.outcome === "accepted") never(); } }, "Add to home screen") : null,
       pf === "android" ? [android, ios] : [ios, android],
-      pf === "ios" ? h("p", { class: "dim" }, "On iPhone the home-screen app keeps its own copy of your data. To move what you logged here: Settings → Export backup now, then open the new icon and use Settings → Restore from backup.") : null,
+      pf === "ios" ? h("div", { class: "card", style: "margin:8px 0" }, h("strong", {}, "Bring your data along"),
+        h("p", { class: "dim" }, "On iPhone the home-screen app starts empty (it has its own storage). Before opening it: tap Copy transfer code below. Then open the new icon, go to Settings → Paste transfer code."),
+        h("button", { class: "small", onclick: transferCopy }, "Copy transfer code")) : null,
       force ? null : h("div", { class: "row", style: "margin-top:6px" }, h("button", { class: "grow", onclick: never }, "Don't show again"), h("button", { class: "grow", onclick: later }, "Not now"))));
   document.body.append(back);
 }

@@ -166,6 +166,8 @@ const Community = (() => {
     const close = () => { auth = Object.assign(auth || {}, { asked: true }); saveAuth(); ov.remove(); render(); };
     ov.append(h("h1", {}, "Join the community?"),
       h("p", {}, "See when others hit a PR, compare lifts and keep a logging streak. You can also join later from the Social tab."),
+      h("div", { class: "card" }, h("p", { style: "margin-top:0" }, "Already used the app in Safari or on another phone?"),
+        h("button", { onclick: () => { ov.remove(); auth = Object.assign(auth || {}, { asked: true }); saveAuth(); render(); transferPaste(); } }, "Bring my workouts and profile over")),
       profileForm(null, () => { ov.remove(); tab = "social"; render(); }, close));
     document.body.append(ov); return true;
   }
@@ -180,7 +182,15 @@ const Community = (() => {
   function view(app) {
     app.append(h("h1", {}, "Social"));
     if (!enabled()) { app.append(h("div", { class: "card" }, h("p", { class: "dim" }, "The community isn't set up yet."))); return; }
-    if (!joined()) { app.append(h("p", {}, "Join to see others' PRs, compare lifts and show your streak."), profileForm(null, render)); return; }
+    if (!joined()) {
+      if (auth && auth.moved) app.append(h("div", { class: "card" }, h("p", { style: "margin-top:0" }, "Your profile was moved to another app with a transfer code. It's active there now."),
+        auth.prev ? h("button", { class: "small", onclick: async () => {
+          const p = auth.prev; auth = Object.assign({}, p, { access: null, exp: 0 }); saveAuth();
+          try { await token(); render(); } catch (e) { auth = { asked: true, moved: true }; saveAuth(); alert(T("It's already in use in the other app, so it can't come back here. Copy a transfer code from that app instead.")); render(); }
+        } }, "I didn't paste it: use my profile here again") : null));
+      app.append(h("p", {}, "Join to see others' PRs, compare lifts and show your streak."), profileForm(null, render),
+        h("button", { onclick: transferPaste }, "Already have a profile? Paste a transfer code")); return;
+    }
     const me = h("div", {}), feed = h("div", { class: "card" }, h("div", { class: "dim" }, "Loading…")), cmp = h("div", { class: "card" }, h("div", { class: "dim" }, "Loading…"));
     const mem = h("div", { class: "card" }, h("div", { class: "dim" }, "Loading…"));
     app.append(me, h("h2", {}, "Members"), mem, h("h2", {}, "Compare"), cmp, h("h2", {}, "Recent PRs"), feed);
@@ -239,5 +249,15 @@ const Community = (() => {
       } }, "Leave community"));
   }
 
-  return { enabled, joined, view, onFinish, sync, maybeWelcome };
+  // ---- moving the profile between apps (Safari <-> home-screen app, or to a new phone) ----
+  // The sign-in can only live in one place: once copied out, this copy stops using it.
+  const exportAuth = () => joined() && auth.refresh ? { refresh: auth.refresh, access: auth.access, exp: auth.exp, uid: auth.uid } : null;
+  function markMoved() { if (joined()) { auth = { asked: true, moved: true, prev: auth }; saveAuth(); } }
+  async function adoptAuth(a) {
+    if (!a || !a.refresh || !a.uid) return;
+    if (joined() && auth.uid !== a.uid) { try { await api("profiles?id=eq." + auth.uid, { method: "DELETE" }); } catch (e) {} } // remove the duplicate profile made here
+    auth = { asked: true, joined: true, refresh: a.refresh, access: a.access, exp: a.exp, uid: a.uid }; saveAuth();
+    sync().catch(() => {});
+  }
+  return { enabled, joined, view, onFinish, sync, maybeWelcome, exportAuth, adoptAuth, markMoved };
 })();
