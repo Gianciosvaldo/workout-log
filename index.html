@@ -77,7 +77,7 @@ input.odd{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 <script src="community.js"></script>
 <script>
 "use strict";
-const BUILD = "2026-12-11 workout-library";
+const BUILD = "2026-12-11 home-screen-tip";
 const KEY = "workoutlog.v1";
 let state = load();
 let tab = "today";
@@ -298,7 +298,7 @@ function viewToday(app) {
           state.sessions = state.sessions.filter(x => x !== s); save(); render(); return;
         }
         delete s.editing;
-        s.done = true; s.endedAt = s.date > Date.now() - 3 * 36e5 ? Date.now() : s.date; save(); Community.onFinish(s); tab = "history"; render();
+        s.done = true; s.endedAt = s.date > Date.now() - 3 * 36e5 ? Date.now() : s.date; save(); Community.onFinish(s); tab = "history"; render(); maybeInstallTip();
       } }, s.editing ? "Save changes" : "Finish workout")));
 }
 
@@ -747,6 +747,7 @@ function viewSettings(app) {
         if (!confirm(T("Go back to the data you had before the last restore?"))) return;
         state = load.call(null, localStorage.getItem(KEY + ".before-restore")); localStorage.removeItem(KEY + ".before-restore"); save(); render();
       } }, "Undo last restore") : null,
+      isStandalone() ? null : h("button", { style: "margin-top:8px", onclick: () => maybeInstallTip(true) }, "How to add the app to your home screen"),
       h("p", { class: "dim" }, state.lastBackup ? "Last backup: " + fmtDate(state.lastBackup) : "No backup exported yet.")),
     h("p", { class: "dim" }, "App version: " + BUILD));
 }
@@ -772,7 +773,7 @@ function h2import() {
       localStorage.setItem(KEY + ".before-restore", JSON.stringify(state));
       state = { unit: d.unit === "lb" ? "lb" : "kg", stallN: Math.max(2, Math.min(10, parseInt(d.stallN) || 3)), windowH: Math.max(12, Math.min(168, parseInt(d.windowH) || 72)), migrated72: true,
         secW: isFinite(d.secW) ? Math.max(0, Math.min(1, +d.secW)) : 0.5, mOverride: d.mOverride && typeof d.mOverride === "object" ? d.mOverride : {}, lang: d.lang === "it" ? "it" : "en",
-        sessions: d.sessions, custom: d.custom || [], lastBackup: d.lastBackup || null, templates: Array.isArray(d.templates) ? d.templates.filter(t => t && typeof t.name === "string" && Array.isArray(t.items)) : [], restOn: !!d.restOn, restSec: parseInt(d.restSec) || 120, trackBw: !!d.trackBw }; save(); render();
+        sessions: d.sessions, custom: d.custom || [], lastBackup: d.lastBackup || null, installTip: d.installTip ?? null, templates: Array.isArray(d.templates) ? d.templates.filter(t => t && typeof t.name === "string" && Array.isArray(t.items)) : [], restOn: !!d.restOn, restSec: parseInt(d.restSec) || 120, trackBw: !!d.trackBw }; save(); render();
     } catch (e) { alert(T("That file is not a valid backup.")); }
   });
   inp.click();
@@ -786,6 +787,31 @@ document.addEventListener("visibilitychange", () => {
 Community.maybeWelcome();
 Community.sync().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// ---- "Add to Home Screen" tip, shown once after the first finished workout (not when already installed) ----
+let installEvt = null; // Android Chrome/Edge: lets us show the real install dialog
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+const isStandalone = () => !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+const platform = () => { const u = navigator.userAgent; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(u) ? "android" : "other"; };
+function maybeInstallTip(force) {
+  const done = state.sessions.filter(x => x.done).length;
+  if (!force && (isStandalone() || state.installTip === "never" || done < 1 || (state.installTip && done < state.installTip))) return;
+  const pf = platform(), close = () => back.remove();
+  const later = () => { if (!force) { state.installTip = done + 3; save(); } close(); }; // X / Not now: ask again 3 workouts later
+  const never = () => { state.installTip = "never"; save(); close(); };
+  const steps = (title, list, open) => h("details", { class: "notes", open }, h("summary", { style: "font-weight:600;color:var(--text)" }, title), h("ol", { style: "margin:6px 0 10px;padding-left:22px;line-height:1.5" }, list.map(x => h("li", {}, x))));
+  const ios = steps("iPhone / iPad", [T("Open this page in Safari."), T("Tap the Share button (the square with an arrow, at the bottom or top of the screen)."), T("Scroll down and tap \"Add to Home Screen\", then \"Add\".")], pf !== "android");
+  const android = steps("Android", [T("Open this page in Chrome."), T("Tap the ⋮ menu at the top right."), T("Tap \"Install app\" or \"Add to Home screen\", then confirm.")], pf === "android");
+  const back = h("div", { class: "sheet-backdrop", id: "install-tip", onclick: ev => { if (ev.target === back) later(); } },
+    h("div", { class: "gsheet", style: "max-height:88vh" },
+      h("div", { class: "row" }, h("h3", { class: "grow" }, force ? "Add to home screen" : "Nice first workout!"), h("button", { class: "ghost", "aria-label": "Close", onclick: later }, "✕")),
+      h("p", {}, "Enjoying the app? Add it to your home screen so it opens in one tap like a normal app, full screen and without typing the link."),
+      installEvt ? h("button", { class: "primary", style: "width:100%;margin:6px 0 10px", onclick: async () => { const e = installEvt; installEvt = null; e.prompt(); const r = await e.userChoice.catch(() => null); if (r && r.outcome === "accepted") never(); } }, "Add to home screen") : null,
+      pf === "android" ? [android, ios] : [ios, android],
+      pf === "ios" ? h("p", { class: "dim" }, "On iPhone the home-screen app keeps its own copy of your data. To move what you logged here: Settings → Export backup now, then open the new icon and use Settings → Restore from backup.") : null,
+      force ? null : h("div", { class: "row", style: "margin-top:6px" }, h("button", { class: "grow", onclick: never }, "Don't show again"), h("button", { class: "grow", onclick: later }, "Not now"))));
+  document.body.append(back);
+}
 </script>
 </body>
 </html>
