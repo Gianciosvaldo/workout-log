@@ -247,3 +247,15 @@ Object.assign(IT, {
   "Give the workout a name.": "Dai un nome all'allenamento.", "Add at least one exercise.": "Aggiungi almeno un esercizio.", "Target": "Obiettivo", "Reps": "Ripetizioni", "one side": "un lato",
 });
 IT_RULES.push([/^▶ (.*)$/, (m, n) => `▶ ${n}`]);
+// home-screen tip
+Object.assign(IT, {
+  "Nice first workout!": "Primo allenamento fatto!", "Add to home screen": "Aggiungi alla schermata Home",
+  "Enjoying the app? Add it to your home screen so it opens in one tap like a normal app, full screen and without typing the link.": "Ti piace l'app? Aggiungila alla schermata Home: si apre con un tocco come una normale app, a schermo intero e senza digitare il link.",
+  "Open this page in Safari.": "Apri questa pagina in Safari.",
+  "Tap the Share button (the square with an arrow, at the bottom or top of the screen).": "Tocca il pulsante Condividi (il quadrato con la freccia, in basso o in alto).",
+  "Scroll down and tap \"Add to Home Screen\", then \"Add\".": "Scorri e tocca \"Aggiungi alla schermata Home\", poi \"Aggiungi\".",
+  "Open this page in Chrome.": "Apri questa pagina in Chrome.", "Tap the ⋮ menu at the top right.": "Tocca il menu ⋮ in alto a destra.",
+  "Tap \"Install app\" or \"Add to Home screen\", then confirm.": "Tocca \"Installa app\" o \"Aggiungi a schermata Home\", poi conferma.",
+  "On iPhone the home-screen app keeps its own copy of your data. To move what you logged here: Settings → Export backup now, then open the new icon and use Settings → Restore from backup.": "Su iPhone l'app nella schermata Home ha una copia separata dei dati. Per portare ciò che hai registrato qui: Impostazioni → Esporta backup ora, poi apri la nuova icona e usa Impostazioni → Ripristina da backup.",
+  "Don't show again": "Non mostrare più", "How to add the app to your home screen": "Come aggiungere l'app alla schermata Home",
+});
